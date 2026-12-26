@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: migration-rehearsal
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5434/rehearsal}
+    username: ${DATABASE_USER:rehearsal}
+    password: ${DATABASE_PASSWORD:rehearsal}
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  # There is no sign-in yet and the API runs any SQL it is given, so only this computer may call it.
+  address: 127.0.0.1

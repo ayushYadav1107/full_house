@@ -1,0 +1,37 @@
+package dev.rehearsal;
+
+import java.util.List;
+
+/** What happened. All times are in milliseconds; points in time count from the first request. */
+record Report(Verdict verdict, String summary, String migrationError, String requestError, long migrationMs,
+		long waitedForLockMs, int mostBlocked, List<Step> steps, List<Lock> locks, Stats before, Stats during,
+		List<Point> timeline, Span migration, Span slowQuery) {
+
+	enum Verdict {
+		/** The change itself did not finish. */
+		FAILED,
+		/** Requests that worked before the change now return errors. */
+		BREAKS,
+		/** Requests were stuck behind a lock. */
+		BLOCKS,
+		/** Requests were slow, but no lock was seen: the change was using up the database. */
+		SLOWS, SAFE
+	}
+
+	record Step(String sql, long ms) {
+	}
+
+	/** A lock the change took that stops other sessions from writing, or from reading as well. */
+	record Lock(String table, String mode, boolean blocksReads, long heldMs) {
+	}
+
+	record Stats(int requests, int slow, int failed, long p99Ms, long worstMs) {
+	}
+
+	/** Requests that arrived in one short stretch of time. Waiting counts everyone unanswered when it began. */
+	record Point(long at, int requests, int slow, int failed, long worstMs, int waiting) {
+	}
+
+	record Span(long from, long to) {
+	}
+}

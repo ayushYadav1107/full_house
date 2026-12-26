@@ -1,0 +1,127 @@
+package dev.rehearsal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import dev.rehearsal.Report.Verdict;
+
+/** Real rehearsals of changes whose behaviour PostgreSQL documents. */
+class RehearserTest {
+
+	private static final String SETUP = """
+			create table invoices (id bigint primary key, customer_id bigint not null, status text not null, tax_rate numeric(5,2));
+			insert into invoices select n, n % 1000, 'paid; closed', 18 from generate_series(1, :rows) n;""";
+	private static final String REQUESTS = """
+			select * from invoices where id = :id;
+			update invoices set status = 'paid' where id = :id;""";
+	private static final String REPORT = "select count(*) from invoices";
+
+	private final Rehearser rehearser = new Rehearser();
+	private final List<Phase> phases = new ArrayList<>();
+
+	private Report rehearse(String migration, String slowQuery, int rows, boolean inTransaction) {
+		return rehearser.rehearse(new Plan("test", SETUP, migration, REQUESTS, slowQuery, 3, rows, 100, inTransaction), phases::add);
+	}
+
+	@Test
+	void anInstantChangeBehindASlowQueryStopsEveryone() {
+		Report report = rehearse("alter table invoices add column note text", REPORT, 10_000, true);
+
+		assertThat(report.verdict()).as(report.summary()).isEqualTo(Verdict.BLOCKS);
+		assertThat(report.waitedForLockMs()).isBetween(2000L, 5000L);
+		assertThat(report.during().slow()).isGreaterThan(150); // about 2.5 s of arrivals, at 100 a second
+		assertThat(report.during().worstMs()).isGreaterThan(2000);
+		assertThat(report.before().slow()).isZero();
+		assertThat(report.summary()).contains("had to wait");
+		assertThat(report.timeline()).anyMatch(point -> point.waiting() > 150).last().matches(point -> point.waiting() < 20);
+		assertThat(phases).containsExactly(Phase.values());
+	}
+
+	@Test
+	void theSameChangeOnAQuietDatabaseIsSafe() {
+		Report report = rehearse("alter table invoices add column note text", "", 10_000, true);
+
+		assertThat(report.verdict()).as(report.summary()).isEqualTo(Verdict.SAFE);
+		assertThat(report.slowQuery()).isNull();
+	}
+
+	@Test
+	void aLockTimeoutGivesUpInsteadOfBlocking() {
+		Report report = rehearse("set lock_timeout = '200ms'; alter table invoices add column note text", REPORT, 10_000,
+				true);
+
+		assertThat(report.verdict()).isEqualTo(Verdict.FAILED);
+		assertThat(report.migrationError()).contains("lock timeout");
+		assertThat(report.during().slow()).as(report.summary()).isZero();
+	}
+
+	@Test
+	void rewritingABigTableLocksOutReadersAndWriters() {
+		Report report = rehearse("alter table invoices alter column tax_rate type numeric(6,4)", "", 1_000_000, true);
+
+		assertThat(report.verdict()).as(report.summary()).isEqualTo(Verdict.BLOCKS);
+		assertThat(report.locks().getFirst().table()).isEqualTo("invoices");
+		assertThat(report.locks().getFirst().blocksReads()).isTrue();
+	}
+
+	@Test
+	void buildingAnIndexConcurrentlyDoesNotLockOutWriters() {
+		Report plain = rehearse("create index on invoices (customer_id)", "", 1_000_000, false);
+		Report concurrent = rehearse("create index concurrently on invoices (customer_id)", "", 1_000_000, false);
+
+		assertThat(plain.locks()).anyMatch(lock -> lock.mode().equals("SHARE") && !lock.blocksReads());
+		assertThat(concurrent.locks()).isEmpty();
+		assertThat(concurrent.migrationError()).isNull();
+	}
+
+	@Test
+	void removingAColumnInUseBreaksRequests() {
+		Report report = rehearse("alter table invoices drop column status", "", 10_000, true);
+
+		assertThat(report.verdict()).isEqualTo(Verdict.BREAKS);
+		assertThat(report.requestError()).contains("status");
+		assertThat(report.before().failed()).isZero();
+	}
+
+	@Test
+	void explainsMistakesInThePlan() {
+		assertThatThrownBy(() -> rehearser.rehearse(
+				new Plan("test", SETUP, "select 1", "select nope from invoices", "", 0, 10, 100, true), phases::add))
+			.isInstanceOf(RehearsalException.class).hasMessageContaining("before the change").hasMessageContaining("nope");
+		assertThatThrownBy(() -> rehearse("select 1", "select nope from invoices", 10, true))
+			.isInstanceOf(RehearsalException.class).hasMessageContaining("slow query failed").hasMessageContaining("nope");
+	}
+
+	@Test
+	void theSqlCannotReachTheServerItRunsOn() {
+		Report report = rehearse("copy invoices (status) from program 'id'", "", 10, true);
+
+		assertThat(report.verdict()).isEqualTo(Verdict.FAILED);
+		assertThat(report.migrationError()).contains("permission denied");
+	}
+
+	@Test
+	void stopsSqlThatNeverEndsOrFillsTheDisk() {
+		Rehearser strict = new Rehearser(Duration.ofSeconds(8), 60 << 20);
+
+		assertThatThrownBy(() -> strict.rehearse(
+				new Plan("test", "select 1", "select pg_sleep(600)", "select 1", "", 0, 10, 100, true), phases::add))
+			.isInstanceOf(RehearsalException.class).hasMessageContaining("longer than 8 seconds");
+		assertThatThrownBy(() -> strict.rehearse(new Plan("test",
+				"create table t as select n, repeat('x', 500) from generate_series(1, 100000000) n", "select 1", "select 1", "",
+				0, 10, 100, true), phases::add))
+			.isInstanceOf(RehearsalException.class).hasMessageContaining("grew past 60 MB");
+	}
+
+	@Test
+	void splitsAndFillsSql() {
+		assertThat(Sql.split("select ';'; -- a; b\n do $$ begin null; end $$;")).hasSize(2);
+		assertThat(Sql.fill("select :id::text, x::id, :idle", "id", 7)).isEqualTo("select 7::text, x::id, :idle");
+	}
+}
