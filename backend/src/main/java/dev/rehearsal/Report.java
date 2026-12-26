@@ -2,10 +2,14 @@ package dev.rehearsal;
 
 import java.util.List;
 
-/** What happened. All times are in milliseconds; points in time count from the first request. */
+/**
+ * What happened. All times are in milliseconds; points in time count from the first request.
+ *
+ * @param schema what the tables look like afterwards, or null if the change did not go through
+ */
 record Report(Verdict verdict, String summary, String migrationError, String requestError, long migrationMs,
 		long waitedForLockMs, int mostBlocked, List<Step> steps, List<Lock> locks, Stats before, Stats during,
-		List<Point> timeline, Span migration, Span slowQuery) {
+		List<Point> timeline, Span migration, Span slowQuery, List<String> schema) {
 
 	enum Verdict {
 		/** The change itself did not finish. */
