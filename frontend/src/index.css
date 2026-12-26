@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/jetbrains-mono';
+
+/*
+ * A rehearsal happens on a stage with the house lights down. So the page is light, and wherever a run is shown the
+ * surface is dark (add scheme-dark: every colour below follows it). In dark mode it is all stage.
+ */
+:root {
+  color-scheme: light dark;
+}
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-paper: light-dark(oklch(0.985 0.005 175), oklch(0.2 0.028 185));
+  --color-raised: light-dark(oklch(1 0 0), oklch(0.24 0.032 185));
+  --color-rule: light-dark(oklch(0.89 0.012 178), oklch(0.33 0.032 185));
+  --color-edge: light-dark(oklch(0.6 0.025 180), oklch(0.58 0.035 183));
+  --color-ink: light-dark(oklch(0.23 0.03 185), oklch(0.95 0.012 175));
+  --color-muted: light-dark(oklch(0.46 0.025 183), oklch(0.75 0.025 180));
+  --color-action: light-dark(oklch(0.36 0.065 183), oklch(0.89 0.075 172));
+  --color-on-action: light-dark(oklch(0.99 0.005 175), oklch(0.22 0.04 185));
+  --color-flow: light-dark(oklch(0.5 0.09 182), oklch(0.66 0.1 180));
+  --color-stuck: light-dark(oklch(0.55 0.2 33), oklch(0.68 0.2 33));
+  --color-bad: light-dark(oklch(0.52 0.19 32), oklch(0.75 0.16 35));
+  --color-warn: light-dark(oklch(0.5 0.11 65), oklch(0.83 0.13 82));
+  --color-good: light-dark(oklch(0.47 0.11 158), oklch(0.82 0.13 160));
+  --color-text-literal: light-dark(oklch(0.48 0.13 40), oklch(0.82 0.1 50));
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  h1,
+  h2 {
+    @apply text-balance;
+  }
+  h1 {
+    @apply text-[clamp(2rem,1.3rem+2.9vw,3.75rem)] leading-[1.03] font-bold tracking-[-0.025em];
+    font-stretch: 112%;
+  }
+  h2 {
+    @apply text-xl font-semibold tracking-[-0.01em];
+  }
+  button {
+    @apply cursor-pointer disabled:cursor-default;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-action;
+  }
+  main:focus {
+    @apply outline-none;
+  }
+}
+
+@utility page {
+  @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+}
+@utility field {
+  @apply mt-1.5 block w-full rounded-lg border border-edge bg-raised px-3 py-2 font-normal text-ink tabular-nums;
+}
+@utility button-main {
+  @apply inline-block rounded-lg bg-action px-5 py-2.5 text-center font-semibold text-on-action transition-opacity hover:opacity-88 disabled:opacity-60;
+}
+@utility button-quiet {
+  @apply inline-block rounded-lg border border-edge px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-ink/6;
+}

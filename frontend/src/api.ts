@@ -1,0 +1,76 @@
+export type Plan = {
+  name: string
+  setup: string
+  migration: string
+  requests: string
+  slowQuery: string
+  slowSeconds: number
+  rows: number
+  requestsPerSecond: number
+  inTransaction: boolean
+}
+export type Verdict = 'FAILED' | 'BREAKS' | 'BLOCKS' | 'SLOWS' | 'SAFE'
+export type Status = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED'
+export type Stats = { requests: number; slow: number; failed: number; p99Ms: number; worstMs: number }
+export type Point = { at: number; requests: number; slow: number; failed: number; worstMs: number; waiting: number }
+export type Phase = 'STARTING' | 'FILLING' | 'WARMING_UP' | 'CHANGING' | 'SETTLING'
+export type Span = { from: number; to: number }
+export type Report = {
+  verdict: Verdict
+  summary: string
+  migrationError: string | null
+  requestError: string | null
+  migrationMs: number
+  waitedForLockMs: number
+  mostBlocked: number
+  steps: { sql: string; ms: number }[]
+  locks: { table: string; mode: string; blocksReads: boolean; heldMs: number }[]
+  before: Stats
+  during: Stats
+  timeline: Point[]
+  migration: Span
+  slowQuery: Span | null
+}
+export type Rehearsal = {
+  id: string
+  status: Status
+  phase: Phase | null
+  plan: Plan
+  report: Report | null
+  error: string | null
+  createdAt: string
+}
+export type Summary = {
+  id: string
+  name: string
+  status: Status
+  verdict: Verdict | null
+  requests: number | null
+  slow: number | null
+  failed: number | null
+  worstMs: number | null
+  createdAt: string
+}
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api/rehearsals${path}`, {
+    ...(body !== undefined && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => {
+    throw new Error('Could not reach the server. Check that it is running.')
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    if (response.status === 404) throw new Error('This rehearsal does not exist.')
+    throw new Error(response.status === 400 && problem?.detail ? problem.detail : 'The server had a problem. Try again.')
+  }
+  return response.json()
+}
+
+export const add = (plan: Plan) => call<{ id: string }>('', plan)
+export const newest = () => call<Summary[]>('')
+export const one = (id: string) => call<Rehearsal>(`/${encodeURIComponent(id)}`)
