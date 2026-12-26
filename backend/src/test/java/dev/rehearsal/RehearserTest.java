@@ -146,13 +146,15 @@ class RehearserTest {
 
 	@Test
 	void stopsSqlThatNeverEndsOrFillsTheDisk() {
-		Rehearser strict = new Rehearser(Duration.ofSeconds(8), 60 << 20);
+		Rehearser impatient = new Rehearser(Duration.ofSeconds(8), 5L << 30);
+		Rehearser small = new Rehearser(Duration.ofMinutes(1), 60 << 20);
 
-		assertThatThrownBy(() -> strict.rehearse(
+		assertThatThrownBy(() -> impatient.rehearse(
 				new Plan("test", "select 1", "select pg_sleep(600)", "select 1", "", 0, 10, 100, true), phases::add))
 			.isInstanceOf(RehearsalException.class).hasMessageContaining("longer than 8 seconds");
-		assertThatThrownBy(() -> strict.rehearse(new Plan("test",
-				"create table t as select n, repeat('x', 500) from generate_series(1, 100000000) n", "select 1", "select 1", "",
+		// In the from clause, generate_series would first write all of its rows to temporary files.
+		assertThatThrownBy(() -> small.rehearse(new Plan("test",
+				"create table t as select generate_series(1, 100000000) n, repeat('x', 500)", "select 1", "select 1", "",
 				0, 10, 100, true), phases::add))
 			.isInstanceOf(RehearsalException.class).hasMessageContaining("grew past 60 MB");
 	}
