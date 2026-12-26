@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class RehearserTest {
 		assertThat(report.before().slow()).isZero();
 		assertThat(report.summary()).contains("had to wait");
 		assertThat(report.timeline()).anyMatch(point -> point.waiting() > 150).last().matches(point -> point.waiting() < 20);
-		assertThat(phases).containsExactly(Phase.values());
+		assertThat(phases).containsExactlyElementsOf(EnumSet.range(Phase.STARTING, Phase.SETTLING));
 	}
 
 	@Test
@@ -59,6 +60,43 @@ class RehearserTest {
 		assertThat(report.verdict()).isEqualTo(Verdict.FAILED);
 		assertThat(report.migrationError()).contains("lock timeout");
 		assertThat(report.during().slow()).as(report.summary()).isZero();
+	}
+
+	/** The pattern the instructions for Claude recommend. */
+	@Test
+	void shortTriesGetThroughBehindASlowQueryWithTheSameResult() {
+		Report report = rehearse("""
+				do $$
+				begin
+				  for attempt in 1..200 loop
+				    begin
+				      set local lock_timeout = '100ms';
+				      alter table invoices add column note text;
+				      return;
+				    exception when lock_not_available then
+				      perform pg_sleep(0.3);
+				    end;
+				  end loop;
+				  raise exception 'Could not get the lock';
+				end $$;""", REPORT, 10_000, true);
+
+		assertThat(report.verdict()).as(report.summary()).isEqualTo(Verdict.SAFE);
+		assertThat(report.migrationMs()).isGreaterThan(2000); // it did have to wait for the report
+		assertThat(report.schema()).contains("column invoices.note text", "column invoices.id bigint not null",
+				"constraint invoices_pkey on invoices PRIMARY KEY (id)");
+	}
+
+	@Test
+	void describesWhatAChangeLeavesBehind() {
+		List<String> direct = rehearse("alter table invoices add constraint positive check (tax_rate > 0)", "", 10, true).schema();
+		List<String> inSteps = rehearse("""
+				alter table invoices add constraint positive check (tax_rate > 0) not valid;
+				alter table invoices validate constraint positive""", "", 10, false).schema();
+		List<String> unfinished = rehearse("alter table invoices add constraint positive check (tax_rate > 0) not valid", "", 10,
+				true).schema();
+
+		assertThat(inSteps).isEqualTo(direct);
+		assertThat(unfinished).isNotEqualTo(direct).anyMatch(line -> line.endsWith("NOT VALID"));
 	}
 
 	@Test

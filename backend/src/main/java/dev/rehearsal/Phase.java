@@ -3,6 +3,8 @@ package dev.rehearsal;
 /** How far a running rehearsal has got. */
 enum Phase {
 
+	/** Asking for a safer version. Only suggestions start with this. */
+	SUGGESTING,
 	/** Starting an empty database. */
 	STARTING,
 	/** Creating and filling the tables. */

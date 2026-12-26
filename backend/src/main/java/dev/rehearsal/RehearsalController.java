@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,5 +40,14 @@ class RehearsalController {
 	@GetMapping("/{id}")
 	RehearsalStore.Rehearsal one(@PathVariable UUID id) {
 		return store.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	/** Costs money, so it only takes JSON: that stops other websites from sending it with a plain form. */
+	@PostMapping(path = "/{id}/suggestion", consumes = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	Map<String, UUID> suggest(@PathVariable UUID id) {
+		one(id);
+		return Map.of("id", store.suggest(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+				"There is nothing to improve here, or a safer version is already on its way.")));
 	}
 }

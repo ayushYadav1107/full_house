@@ -27,4 +27,8 @@ record Plan(
 		@Min(1) @Max(5_000_000) int rows,
 		@Min(10) @Max(1000) int requestsPerSecond,
 		boolean inTransaction) {
+
+	Plan withMigration(String migration, boolean inTransaction) {
+		return new Plan(name, setup, migration, requests, slowQuery, slowSeconds, rows, requestsPerSecond, inTransaction);
+	}
 }

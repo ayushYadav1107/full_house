@@ -17,11 +17,13 @@ class RehearsalWorker {
 
 	private final RehearsalStore store;
 	private final Rehearser rehearser;
+	private final Advisor advisor;
 	private volatile boolean ready;
 
-	RehearsalWorker(RehearsalStore store, Rehearser rehearser) {
+	RehearsalWorker(RehearsalStore store, Rehearser rehearser, Advisor advisor) {
 		this.store = store;
 		this.rehearser = rehearser;
+		this.advisor = advisor;
 	}
 
 	// ponytail: assumes one server. With more, give RUNNING rows a heartbeat and recover only the stale ones.
@@ -40,7 +42,8 @@ class RehearsalWorker {
 
 	private void run(RehearsalStore.Job job) {
 		try {
-			store.done(job.id(), rehearser.rehearse(job.plan(), phase -> store.progress(job.id(), phase)));
+			Plan plan = job.saferFor() != null && job.explanation() == null ? saferPlan(job) : job.plan();
+			store.done(job.id(), rehearser.rehearse(plan, phase -> store.progress(job.id(), phase)));
 		}
 		catch (RehearsalException ex) {
 			if (!Thread.currentThread().isInterrupted()) { // shutting down: leave it for the next start
@@ -51,5 +54,18 @@ class RehearsalWorker {
 			log.error("Rehearsal {} could not run", job.id(), ex);
 			store.failed(job.id(), "The rehearsal could not run. Check that Docker is running, then try again.");
 		}
+	}
+
+	private Plan saferPlan(RehearsalStore.Job job) {
+		store.progress(job.id(), Phase.SUGGESTING);
+		Advisor.Advice advice = advisor.suggest(store.find(job.saferFor()).orElseThrow(),
+				store.suggestions(job.saferFor()).stream().filter(earlier -> earlier.explanation() != null).toList());
+		if (advice.migration().isBlank()) {
+			store.suggested(job.id(), job.plan(), advice.explanation());
+			throw new RehearsalException("No SQL can make this change safe on its own.");
+		}
+		Plan plan = job.plan().withMigration(advice.migration(), advice.inTransaction());
+		store.suggested(job.id(), plan, advice.explanation());
+		return plan;
 	}
 }

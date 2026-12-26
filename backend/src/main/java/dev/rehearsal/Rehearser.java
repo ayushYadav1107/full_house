@@ -132,7 +132,8 @@ class Rehearser {
 				return new Report(verdict,
 						summary(verdict, error, traffic.firstError(), during, watcher.waitedMs(), watcher.locks()), error,
 						traffic.firstError(), end - start, watcher.waitedMs(), watcher.mostBlocked(), steps, watcher.locks(),
-						before, during, traffic.timeline(), new Span(start, end), slowSpan);
+						before, during, traffic.timeline(), new Span(start, end), slowSpan,
+						error == null ? Schema.describe(admin) : null);
 			}
 		}
 		catch (CompletionException ex) {

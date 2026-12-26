@@ -39,7 +39,18 @@ cd frontend && npm install && npm run dev
 
 Open http://localhost:5173 and pick an example.
 
-Tests: `./gradlew test` in `backend` (about a minute and a half, needs Docker) and `npm test` in `frontend`.
+### Safer versions
+
+When a change goes badly, the app can ask Claude for a safer version and rehearse that one too. This part needs a Claude
+Console account and costs money per request. Everything else works without it. Sign in before you start the backend:
+
+```sh
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+Your SQL and the measured result are sent to Anthropic. The model used, Claude Opus 5.6, requires 30-day data retention.
+
+Tests: `./gradlew test` in `backend` (about two minutes, needs Docker but no Claude account) and `npm test` in `frontend`.
 
 ## How it works
 
@@ -50,8 +61,14 @@ Tests: `./gradlew test` in `backend` (about a minute and a half, needs Docker) a
 4. A watcher checks every 25 ms which locks the change holds and how many requests are stuck.
 5. The container is deleted and the report is saved.
 
+For a safer version, Claude gets the plan and the measured result, and returns new SQL. That SQL goes through the same five
+steps. If it is not good enough, the next try is told what was tried and what happened.
+
 Choices worth knowing about:
 
+- **The AI is never taken at its word.** A suggestion only counts as good if no request was held up or failed, and if it
+  left the same columns, constraints, indexes, triggers and functions behind as the original. Otherwise a suggestion
+  could win by quietly doing less.
 - **Waits are timed from when a request was due, not from when it was sent.** Users keep arriving while a database is
   stuck. Timing only the requests that got through would hide most of the problem.
 - **`fsync` stays on.** Testcontainers turns it off by default, which makes writes look faster than they are.
@@ -69,12 +86,14 @@ run `npm run record` in `frontend`.
   find locks, not to predict exact times.
 - Locks held for less than about 25 ms can be missed.
 - There is no sign-in, so the server only accepts connections from the same computer.
+- Two versions are compared by what their tables look like, not by the values in the rows. Function bodies, permissions
+  and storage settings are not compared either.
 - You write the setup SQL and the requests yourself.
 
 ## Roadmap
 
 - [x] 1. Rehearse a change under traffic and show the result
-- [ ] 2. Suggest a safer version with AI, and rehearse that too, to prove it is better
+- [x] 2. Suggest a safer version with AI, and rehearse that too, to prove it is better
 - [ ] 3. Run on GitHub pull requests and comment with the result
 - [ ] 4. Test changes from real open-source projects and publish what was found
 - [ ] 5. Put it online

@@ -3,14 +3,17 @@ import { useEffect, useState } from 'react'
 import { one, type Phase, type Plan, type Rehearsal, type Report, type Stats } from './api.ts'
 import { ago, count, duration } from './format.ts'
 import RunChart from './RunChart.tsx'
+import Safer from './Safer.tsx'
 import { Sql } from './Sql.tsx'
 import { VerdictTitle } from './verdicts.tsx'
+
+const working = (rehearsal: Rehearsal | null | undefined) => !!rehearsal && ['QUEUED', 'RUNNING'].includes(rehearsal.status)
 
 export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan) => void }) {
   const { data, error } = useQuery({
     queryKey: ['rehearsal', id],
     queryFn: () => one(id),
-    refetchInterval: ({ state }) => (state.data && ['DONE', 'FAILED'].includes(state.data.status) ? false : 700),
+    refetchInterval: ({ state }) => (!state.data || working(state.data) || working(state.data.suggestion) ? 700 : false),
   })
   const name = data?.plan.name
   useEffect(() => {
@@ -29,8 +32,9 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   return (
     <article className="page py-10 sm:py-14">
       <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-semibold">{plan.name}</span>
+        <span className="font-semibold">{plan.name}{data.saferFor && ', Claude’s version'}</span>
         <span className="text-sm text-muted">{ago(data.createdAt)}</span>
+        {data.saferFor && <a href={`#${data.saferFor}`} className="text-sm underline underline-offset-4">Back to the original</a>}
       </p>
       <div aria-live="polite" className="mt-3">
         {report ? (
@@ -54,6 +58,12 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
           <section aria-label="What happened" className="scheme-dark -mx-5 mt-10 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
             <RunChart report={report} playAtOnce={watched} />
           </section>
+          {!data.saferFor && report.verdict !== 'SAFE' && (
+            <>
+              <Safer original={data} report={report} />
+              <h2 className="mt-14 border-t-2 border-ink pt-8 text-3xl font-bold">Your change in detail</h2>
+            </>
+          )}
           <Details report={report} />
         </>
       )}
@@ -73,6 +83,7 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   )
 }
 
+const SUGGESTING: [Phase, string] = ['SUGGESTING', 'Ask Claude for another way, which can take a minute']
 const PHASES: [Phase, string][] = [
   ['STARTING', 'Start an empty PostgreSQL'],
   ['FILLING', 'Create your tables and fill them'],
@@ -81,20 +92,23 @@ const PHASES: [Phase, string][] = [
   ['SETTLING', 'Wait for things to go back to normal'],
 ]
 
-function Progress({ rehearsal: { status, phase } }: { rehearsal: Rehearsal }) {
+/** With a heading id it is a section of a page, about a suggestion. Without one it is the page. */
+export function Progress({ rehearsal: { status, phase, saferFor }, heading }: { rehearsal: Rehearsal; heading?: string }) {
+  const title = (text: string) => (heading ? <h2 id={heading} className="text-3xl font-bold">{text}</h2> : <h1 className="sm:text-5xl">{text}</h1>)
   if (status === 'QUEUED')
     return (
       <>
-        <h1 className="sm:text-5xl">Waiting for its turn</h1>
+        {title('Waiting for its turn')}
         <p className="mt-5 text-lg">Rehearsals run one at a time, so they do not slow each other down.</p>
       </>
     )
-  const current = PHASES.findIndex(([key]) => key === phase)
+  const phases = saferFor ? [SUGGESTING, ...PHASES] : PHASES
+  const current = phases.findIndex(([key]) => key === phase)
   return (
     <>
-      <h1 className="sm:text-5xl">Rehearsing your change</h1>
+      {title(!saferFor ? 'Rehearsing your change' : phase === 'SUGGESTING' ? 'Writing a safer version' : 'Rehearsing the safer version')}
       <ol className="mt-7 space-y-3 text-lg">
-        {PHASES.map(([key, text], i) => (
+        {phases.map(([key, text], i) => (
           <li key={key} aria-current={i === current ? 'step' : undefined}
             className={`flex items-center gap-3.5 ${i === current ? 'font-semibold' : i > current ? 'text-muted' : ''}`}>
             <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 ${i < current ? 'border-flow bg-flow' : i === current ? 'border-stuck bg-stuck motion-safe:animate-pulse' : 'border-edge'}`} />
@@ -107,11 +121,20 @@ function Progress({ rehearsal: { status, phase } }: { rehearsal: Rehearsal }) {
   )
 }
 
-function Code({ title, text }: { title: string; text: string }) {
+export function Code({ title, text, note, copy = false }: { title: string; text: string; note?: string; copy?: boolean }) {
+  const [copied, setCopied] = useState(false)
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-rule bg-raised">
-      <h3 className="border-b border-rule px-4 py-2 text-sm font-semibold">{title}</h3>
+      <div className="flex items-center justify-between gap-4 border-b border-rule px-4 py-2 text-sm">
+        <h3 className="font-semibold">{title}</h3>
+        {copy && (
+          <button type="button" className="font-medium underline underline-offset-4" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+            <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+        )}
+      </div>
       <pre className="overflow-x-auto px-4 py-3 font-mono text-sm leading-6" tabIndex={0} aria-label={title}><Sql text={text} /></pre>
+      {note && <p className="border-t border-rule px-4 py-2 text-sm text-muted">{note}</p>}
     </div>
   )
 }
@@ -126,7 +149,7 @@ function Details({ report }: { report: Report }) {
   )
   return (
     <>
-      <div className="mt-14 grid gap-x-14 gap-y-12 md:grid-cols-2">
+      <div className="mt-10 grid gap-x-14 gap-y-12 md:grid-cols-2">
         <section>
           <h2>For your users</h2>
           <table className="mt-3 w-full">
