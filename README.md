@@ -41,16 +41,41 @@ Open http://localhost:5173 and pick an example.
 
 ### Safer versions
 
-When a change goes badly, the app can ask Claude for a safer version and rehearse that one too. This part needs a Claude
-Console account and costs money per request. Everything else works without it. Sign in before you start the backend:
+When a change goes badly, the app can ask an AI model for a safer version and rehearse that one too. By default the model
+runs on your own computer with [Ollama](https://ollama.com): free, no account, and your SQL stays on your machine.
+Everything else works without it. With Ollama running, get the model once:
 
 ```sh
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+ollama pull qwen2.5-coder:7b
 ```
 
-Your SQL and the measured result are sent to Anthropic. The model used, Claude Opus 5.6, requires 30-day data retention.
+Measured with this model on a laptop with a 6 GB graphics card, asking three separate times per example. "Solved" means
+that the new version was rehearsed, nobody waited, and it left the same tables and data behind:
 
-Tests: `./gradlew test` in `backend` (about two minutes, needs Docker but no Claude account) and `npm test` in `frontend`.
+| Change | Solved on the first try | Waited half a second or longer, before | After |
+| --- | --- | --- | --- |
+| Add a column while a 4-second report is running | 3 of 3 | 728 to 738 requests | 0 |
+| Change the type of a column | 3 of 3 | 93 to 177 requests | 0 |
+| Add an index (4,000,000 rows) | 3 of 3 | 86 to 130 requests | 0 |
+
+For the fourth example, removing a column that is still used, it said all three times that the application has to stop
+using the column first, which is right. The instructions to the model were tuned on these same examples, so expect less on
+changes of your own. A wrong answer is caught by the rehearsal, and you can ask for another version.
+
+Any service with an OpenAI-style chat API works, such as Google Gemini or Groq, which
+both have a free plan with limits. Create a key there and set these before you start the backend. Your SQL and the measured
+result are then sent to that company, under its terms.
+
+| | `AI_URL` | `AI_MODEL` | `AI_KEY` |
+| --- | --- | --- | --- |
+| Ollama (default) | `http://localhost:11434/v1` | `qwen2.5-coder:7b` | not needed |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | a model from their list | your key |
+| Groq | `https://api.groq.com/openai/v1` | a model from their list | your key |
+
+The app asks the model to answer without thinking first, because on a laptop that takes minutes. With a faster service, set
+`AI_EFFORT` to `low`, `medium` or `high`, or to `default` if the service does not accept the setting.
+
+Tests: `./gradlew test` in `backend` (about two minutes, needs Docker but no AI model) and `npm test` in `frontend`.
 
 ## How it works
 
@@ -59,16 +84,17 @@ Tests: `./gradlew test` in `backend` (about two minutes, needs Docker but no Cla
 3. Requests start arriving at a steady rate over 20 connections, like an app with a connection pool. After two quiet
    seconds the optional slow query starts, then your change.
 4. A watcher checks every 25 ms which locks the change holds and how many requests are stuck.
-5. The container is deleted and the report is saved.
+5. The change runs once more on a fresh copy without requests, to record which tables and data it is meant to leave behind.
+6. The container is deleted and the report is saved.
 
-For a safer version, Claude gets the plan and the measured result, and returns new SQL. That SQL goes through the same five
+For a safer version, the AI gets the plan and the measured result, and returns new SQL. That SQL goes through the same six
 steps. If it is not good enough, the next try is told what was tried and what happened.
 
 Choices worth knowing about:
 
 - **The AI is never taken at its word.** A suggestion only counts as good if no request was held up or failed, and if it
-  left the same columns, constraints, indexes, triggers and functions behind as the original. Otherwise a suggestion
-  could win by quietly doing less.
+  leaves the same tables and the same data behind as the original. This is not theory: while this was being built, a small
+  model "fixed" a slow change by emptying the table first. It was fast, nobody waited, and every row was gone.
 - **Waits are timed from when a request was due, not from when it was sent.** Users keep arriving while a database is
   stuck. Timing only the requests that got through would hide most of the problem.
 - **`fsync` stays on.** Testcontainers turns it off by default, which makes writes look faster than they are.
@@ -86,8 +112,9 @@ run `npm run record` in `frontend`.
   find locks, not to predict exact times.
 - Locks held for less than about 25 ms can be missed.
 - There is no sign-in, so the server only accepts connections from the same computer.
-- Two versions are compared by what their tables look like, not by the values in the rows. Function bodies, permissions
-  and storage settings are not compared either.
+- Two versions are compared by their columns, constraints, indexes, triggers, functions and rows. Function bodies,
+  permissions and storage settings are not compared. If a change fills in random values or the current time, the data
+  differs on every run and is reported as different.
 - You write the setup SQL and the requests yourself.
 
 ## Roadmap
