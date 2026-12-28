@@ -9,6 +9,14 @@ spring:
     problemdetails:
       enabled: true
 
+# Any service with an OpenAI-style chat API works. The default is Ollama on this computer: free, and no SQL leaves it.
+ai:
+  url: ${AI_URL:http://localhost:11434/v1}
+  model: ${AI_MODEL:qwen2.5-coder:7b}
+  # How long the model thinks before it answers. On a laptop, thinking takes minutes. "default" leaves it to the service.
+  effort: ${AI_EFFORT:none}
+  key: ${AI_KEY:}
+
 server:
   # There is no sign-in yet and the API runs any SQL it is given, so only this computer may call it.
   address: 127.0.0.1

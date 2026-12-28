@@ -32,7 +32,7 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   return (
     <article className="page py-10 sm:py-14">
       <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-semibold">{plan.name}{data.saferFor && ', Claude’s version'}</span>
+        <span className="font-semibold">{plan.name}{data.saferFor && ', the AI’s version'}</span>
         <span className="text-sm text-muted">{ago(data.createdAt)}</span>
         {data.saferFor && <a href={`#${data.saferFor}`} className="text-sm underline underline-offset-4">Back to the original</a>}
       </p>
@@ -83,13 +83,14 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   )
 }
 
-const SUGGESTING: [Phase, string] = ['SUGGESTING', 'Ask Claude for another way, which can take a minute']
+const SUGGESTING: [Phase, string] = ['SUGGESTING', 'Ask the AI for another way, which can take a few minutes']
 const PHASES: [Phase, string][] = [
   ['STARTING', 'Start an empty PostgreSQL'],
   ['FILLING', 'Create your tables and fill them'],
   ['WARMING_UP', 'Send requests to see their normal speed'],
   ['CHANGING', 'Run your change while requests keep arriving'],
   ['SETTLING', 'Wait for things to go back to normal'],
+  ['CHECKING', 'Run it once more without requests, to check the data'],
 ]
 
 /** With a heading id it is a section of a page, about a suggestion. Without one it is the page. */

@@ -42,7 +42,7 @@ class RehearsalController {
 		return store.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
-	/** Costs money, so it only takes JSON: that stops other websites from sending it with a plain form. */
+	/** Keeps an AI busy, which may cost money, so it only takes JSON: that stops other websites from sending it with a plain form. */
 	@PostMapping(path = "/{id}/suggestion", consumes = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	Map<String, UUID> suggest(@PathVariable UUID id) {

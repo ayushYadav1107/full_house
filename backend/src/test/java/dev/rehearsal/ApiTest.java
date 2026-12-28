@@ -104,9 +104,9 @@ class ApiTest {
 		String id = add("alter table t rename to u"); // breaks every request
 		assertThat(JsonPath.<String>read(waitFor(id), "$.report.verdict")).isEqualTo("BREAKS");
 		when(advisor.suggest(any(), any())).thenAnswer(call -> switch (call.<List<?>>getArgument(1).size()) {
-			case 0 -> new Advisor.Advice("First idea", "alter table t rename to v", true);
-			case 1 -> new Advisor.Advice("Second idea", "create view u as table t", false);
-			default -> new Advisor.Advice("Change the app first", " ", true);
+			case 0 -> new Advisor.Advice("First idea", "alter table t rename to v");
+			case 1 -> new Advisor.Advice("Second idea", "create view u as table t");
+			default -> new Advisor.Advice("Change the app first", "");
 		});
 
 		String first = JsonPath.read(suggest(id).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString(), "$.id");

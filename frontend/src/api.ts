@@ -13,7 +13,7 @@ export type Verdict = 'FAILED' | 'BREAKS' | 'BLOCKS' | 'SLOWS' | 'SAFE'
 export type Status = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED'
 export type Stats = { requests: number; slow: number; failed: number; p99Ms: number; worstMs: number }
 export type Point = { at: number; requests: number; slow: number; failed: number; worstMs: number; waiting: number }
-export type Phase = 'SUGGESTING' | 'STARTING' | 'FILLING' | 'WARMING_UP' | 'CHANGING' | 'SETTLING'
+export type Phase = 'SUGGESTING' | 'STARTING' | 'FILLING' | 'WARMING_UP' | 'CHANGING' | 'SETTLING' | 'CHECKING'
 export type Span = { from: number; to: number }
 export type Report = {
   verdict: Verdict
@@ -32,6 +32,8 @@ export type Report = {
   slowQuery: Span | null
   /** What the tables look like afterwards. Not there if the change did not go through, or in older reports. */
   schema?: string[] | null
+  /** What the change does when nobody else is around. Not there if it fails even then, or in older reports. */
+  outcome?: { schema: string[]; data: string[] } | null
 }
 export type Rehearsal = {
   id: string

@@ -64,7 +64,7 @@ class RehearsalWorker {
 			store.suggested(job.id(), job.plan(), advice.explanation());
 			throw new RehearsalException("No SQL can make this change safe on its own.");
 		}
-		Plan plan = job.plan().withMigration(advice.migration(), advice.inTransaction());
+		Plan plan = job.plan().withMigration(advice.migration(), false);
 		store.suggested(job.id(), plan, advice.explanation());
 		return plan;
 	}

@@ -40,6 +40,10 @@ final class Schema {
 			select 'enum ' || enumtypid::regtype || ' ' || string_agg(enumlabel, ', ' order by enumsortorder)
 				from pg_enum group by enumtypid""";
 
+	private static final String TABLES = """
+			select c.oid::regclass::text from pg_class c join pg_namespace n on n.oid = c.relnamespace
+			where c.relkind = 'r' and n.nspname !~ '^pg_' and n.nspname <> 'information_schema'""";
+
 	private Schema() {
 	}
 
@@ -49,6 +53,27 @@ final class Schema {
 		try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(DESCRIBE)) {
 			while (rows.next()) {
 				lines.add(rows.getString(1));
+			}
+		}
+		return lines.stream().sorted().toList();
+	}
+
+	/** One line per table with its number of rows and a checksum of their values. The order of rows and columns is ignored. */
+	static List<String> describeData(Connection connection) throws SQLException {
+		List<String> tables = new ArrayList<>();
+		List<String> lines = new ArrayList<>();
+		try (Statement statement = connection.createStatement()) {
+			try (ResultSet rows = statement.executeQuery(TABLES)) {
+				while (rows.next()) {
+					tables.add(rows.getString(1)); // already quoted where needed
+				}
+			}
+			for (String table : tables) {
+				try (ResultSet row = statement.executeQuery(
+						"select count(*), coalesce(sum(hashtextextended(to_jsonb(t)::text, 0)), 0) from " + table + " t")) {
+					row.next();
+					lines.add("data in %s: %d rows, checksum %x".formatted(table, row.getLong(1), row.getBigDecimal(2).toBigInteger()));
+				}
 			}
 		}
 		return lines.stream().sorted().toList();
