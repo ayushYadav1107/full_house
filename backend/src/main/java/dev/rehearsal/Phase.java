@@ -14,5 +14,7 @@ enum Phase {
 	/** Running the change while requests keep arriving. */
 	CHANGING,
 	/** Waiting for things to go back to normal. */
-	SETTLING
+	SETTLING,
+	/** Running the change once more without requests, to record what it does to the data. */
+	CHECKING
 }

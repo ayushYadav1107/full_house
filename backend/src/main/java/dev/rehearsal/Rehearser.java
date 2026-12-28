@@ -23,6 +23,7 @@ import org.springframework.stereotype.Component;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import dev.rehearsal.Report.Lock;
+import dev.rehearsal.Report.Outcome;
 import dev.rehearsal.Report.Span;
 import dev.rehearsal.Report.Stats;
 import dev.rehearsal.Report.Step;
@@ -65,7 +66,9 @@ class Rehearser {
 				run(admin, "create role app login password '" + password + "'");
 				run(admin, "alter database app owner to app");
 				guardAgainstRunaways(guard, database, password, stopped);
-				return rehearse(plan, requests, database, admin, password, progress);
+				Report report = rehearse(plan, requests, database, admin, password, progress);
+				progress.accept(Phase.CHECKING);
+				return report.with(outcome(plan, database, admin, password));
 			}
 		}
 		catch (SQLException ex) {
@@ -133,7 +136,7 @@ class Rehearser {
 						summary(verdict, error, traffic.firstError(), during, watcher.waitedMs(), watcher.locks()), error,
 						traffic.firstError(), end - start, watcher.waitedMs(), watcher.mostBlocked(), steps, watcher.locks(),
 						before, during, traffic.timeline(), new Span(start, end), slowSpan,
-						error == null ? Schema.describe(admin) : null);
+						error == null ? Schema.describe(admin) : null, null);
 			}
 		}
 		catch (CompletionException ex) {
@@ -143,6 +146,28 @@ class Rehearser {
 			for (Connection connection : pool) {
 				connection.close();
 			}
+		}
+	}
+
+	/**
+	 * What the change does to the tables when nobody else is around. The live run cannot tell: its requests change rows too,
+	 * and a change that gives up behind a lock says nothing about what it was meant to do.
+	 */
+	private static Outcome outcome(Plan plan, PostgreSQLContainer database, Connection admin, String password) {
+		try {
+			run(admin, "create database quiet owner app");
+			try (Connection quiet = connect(database, "quiet", "app", password)) {
+				run(quiet, "select setseed(0)"); // so that setups with random() fill in the same values every time
+				for (String sql : Sql.split(Sql.fill(plan.setup(), "rows", plan.rows()))) {
+					run(quiet, sql);
+				}
+				run(quiet, "discard all");
+				return migrate(plan, quiet, new ArrayList<>()) != null ? null
+						: new Outcome(Schema.describe(quiet), Schema.describeData(quiet));
+			}
+		}
+		catch (SQLException ex) {
+			return null; // the live run is still worth showing
 		}
 	}
 
@@ -291,7 +316,7 @@ class Rehearser {
 			}
 			else {
 				try (Statement statement = connection.createStatement();
-						ResultSet row = statement.executeQuery("select pg_database_size('app')")) {
+						ResultSet row = statement.executeQuery("select sum(pg_database_size(oid)) from pg_database")) {
 					row.next();
 					if (row.getLong(1) > byteLimit) {
 						reason = "Stopped: the database grew past " + (byteLimit >> 20) + " MB.";
@@ -308,10 +333,16 @@ class Rehearser {
 	}
 
 	private static Connection connect(PostgreSQLContainer database, String user, String password) throws SQLException {
+		return connect(database, "app", user, password);
+	}
+
+	private static Connection connect(PostgreSQLContainer database, String name, String user, String password)
+			throws SQLException {
 		Properties properties = new Properties();
 		properties.setProperty("user", user);
 		properties.setProperty("password", password);
-		return DriverManager.getConnection(database.getJdbcUrl(), properties);
+		return DriverManager.getConnection("jdbc:postgresql://%s:%d/%s".formatted(database.getHost(),
+				database.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT), name), properties);
 	}
 
 	private static void run(Connection connection, String sql) throws SQLException {

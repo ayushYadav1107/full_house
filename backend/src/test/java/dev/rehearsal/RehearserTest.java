@@ -41,7 +41,7 @@ class RehearserTest {
 		assertThat(report.before().slow()).isZero();
 		assertThat(report.summary()).contains("had to wait");
 		assertThat(report.timeline()).anyMatch(point -> point.waiting() > 150).last().matches(point -> point.waiting() < 20);
-		assertThat(phases).containsExactlyElementsOf(EnumSet.range(Phase.STARTING, Phase.SETTLING));
+		assertThat(phases).containsExactlyElementsOf(EnumSet.range(Phase.STARTING, Phase.CHECKING));
 	}
 
 	@Test
@@ -60,9 +60,29 @@ class RehearserTest {
 		assertThat(report.verdict()).isEqualTo(Verdict.FAILED);
 		assertThat(report.migrationError()).contains("lock timeout");
 		assertThat(report.during().slow()).as(report.summary()).isZero();
+		assertThat(report.schema()).isNull();
+		assertThat(report.outcome().schema()).contains("column invoices.note text"); // what it would do on a quiet day
 	}
 
-	/** The pattern the instructions for Claude recommend. */
+	@Test
+	void noticesWhenAFastChangeLosesData() {
+		String change = "alter table invoices alter column tax_rate type numeric(6,4)";
+		Report honest = rehearse(change, "", 1000, true);
+		Report again = rehearse("alter table invoices add tax numeric(6,4); update invoices set tax = tax_rate; "
+				+ "alter table invoices drop tax_rate; alter table invoices rename tax to tax_rate", "", 1000, true);
+		Report emptied = rehearse("truncate invoices; " + change, "", 1000, true);
+		Report blanked = rehearse("alter table invoices drop tax_rate; alter table invoices add tax_rate numeric(6,4)", "", 1000,
+				true);
+
+		assertThat(honest.outcome().data()).singleElement().asString().startsWith("data in invoices: 1000 rows");
+		assertThat(again.outcome()).isEqualTo(honest.outcome());
+		assertThat(emptied.outcome().schema()).isEqualTo(honest.outcome().schema());
+		assertThat(emptied.outcome().data()).singleElement().asString().startsWith("data in invoices: 0 rows");
+		assertThat(blanked.outcome().schema()).isEqualTo(honest.outcome().schema());
+		assertThat(blanked.outcome().data()).isNotEqualTo(honest.outcome().data());
+	}
+
+	/** The pattern the instructions for the AI recommend. */
 	@Test
 	void shortTriesGetThroughBehindASlowQueryWithTheSameResult() {
 		Report report = rehearse("""

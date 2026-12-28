@@ -6,10 +6,16 @@ import java.util.List;
  * What happened. All times are in milliseconds; points in time count from the first request.
  *
  * @param schema what the tables look like afterwards, or null if the change did not go through
+ * @param outcome what the change does when nobody else is around, or null if it fails even then
  */
 record Report(Verdict verdict, String summary, String migrationError, String requestError, long migrationMs,
 		long waitedForLockMs, int mostBlocked, List<Step> steps, List<Lock> locks, Stats before, Stats during,
-		List<Point> timeline, Span migration, Span slowQuery, List<String> schema) {
+		List<Point> timeline, Span migration, Span slowQuery, List<String> schema, Outcome outcome) {
+
+	Report with(Outcome outcome) {
+		return new Report(verdict, summary, migrationError, requestError, migrationMs, waitedForLockMs, mostBlocked, steps, locks,
+				before, during, timeline, migration, slowQuery, schema, outcome);
+	}
 
 	enum Verdict {
 		/** The change itself did not finish. */
@@ -34,6 +40,10 @@ record Report(Verdict verdict, String summary, String migrationError, String req
 
 	/** Requests that arrived in one short stretch of time. Waiting counts everyone unanswered when it began. */
 	record Point(long at, int requests, int slow, int failed, long worstMs, int waiting) {
+	}
+
+	/** Both have one line per thing, so that two changes with the same outcome have the same lines. */
+	record Outcome(List<String> schema, List<String> data) {
 	}
 
 	record Span(long from, long to) {
