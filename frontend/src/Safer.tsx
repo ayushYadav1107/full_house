@@ -25,7 +25,7 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
           <>
             <h2 id="safer" className="text-3xl font-bold">Is there a safer way?</h2>
             <p className="mt-3 max-w-[62ch] text-lg text-pretty">
-              Claude rewrites your change. The new version then goes through the same rehearsal, so you see whether it really is better.
+              An AI model rewrites your change. The new version then goes through the same rehearsal, so you see whether it really is better.
             </p>
           </>
         ) : working ? (
@@ -45,10 +45,10 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
 
       {suggestion && !working && (
         <>
-          {suggestion.explanation && <p className="mt-3 max-w-[62ch] text-pretty text-muted">{suggestion.explanation}</p>}
+          {suggestion.explanation && <p className="mt-3 max-w-[62ch] whitespace-pre-line text-pretty text-muted">{suggestion.explanation}</p>}
           {suggestion.report && (
             <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-              <Code title="Claude’s version" text={suggestion.plan.migration} copy
+              <Code title="The AI’s version" text={suggestion.plan.migration} copy
                 note={suggestion.plan.inTransaction ? 'Run it in one transaction.' : 'Run it without a transaction around it.'} />
               <Comparison before={report} after={suggestion.report} />
             </div>
@@ -56,7 +56,7 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
           {judgement && <Differences missing={judgement.missing} extra={judgement.extra} />}
           {suggestion.report && (
             <>
-              <div role="group" aria-label="Rehearsal of Claude’s version" className="scheme-dark -mx-5 mt-8 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
+              <div role="group" aria-label="Rehearsal of the AI’s version" className="scheme-dark -mx-5 mt-8 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
                 <RunChart report={suggestion.report} />
               </div>
               <a href={`#${suggestion.id}`} className="mt-4 inline-block font-medium underline underline-offset-4">See every detail of this rehearsal</a>
@@ -71,7 +71,7 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
             {ask.isPending ? 'Sending…' : suggestion ? 'Try another version' : 'Find a safer version'}
           </button>
           {ask.error && <p role="alert" className="mt-3 font-medium text-bad">{ask.error.message}</p>}
-          <p className="mt-3 max-w-[62ch] text-sm text-muted">Sends your SQL and this result to Anthropic, the company that runs Claude.</p>
+          <p className="mt-3 max-w-[62ch] text-sm text-muted">Your SQL and this result go to the AI model your server is set up with. Unless you changed it, that runs on this computer.</p>
         </div>
       )}
     </section>
@@ -92,7 +92,7 @@ function Comparison({ before, after }: { before: Report; after: Report }) {
         <tr>
           <td />
           <th scope="col" className="py-2 pr-3 text-right font-normal">Yours</th>
-          <th scope="col" className="py-2 text-right font-normal">Claude’s</th>
+          <th scope="col" className="py-2 text-right font-normal">The AI’s</th>
         </tr>
       </thead>
       <tbody>
@@ -112,7 +112,7 @@ function Differences({ missing, extra }: { missing: string[]; extra: string[] })
       <h3 className="font-semibold">Differences in the result</h3>
       <ul className="mt-2 space-y-1.5 font-mono text-sm wrap-anywhere">
         {missing.map((line) => <li key={`-${line}`}><span className="font-sans font-semibold text-warn">Only yours:</span> {line}</li>)}
-        {extra.map((line) => <li key={`+${line}`}><span className="font-sans font-semibold text-warn">Only Claude’s:</span> {line}</li>)}
+        {extra.map((line) => <li key={`+${line}`}><span className="font-sans font-semibold text-warn">Only the AI’s:</span> {line}</li>)}
       </ul>
     </div>
   )
