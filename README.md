@@ -75,7 +75,79 @@ result are then sent to that company, under its terms.
 The app asks the model to answer without thinking first, because on a laptop that takes minutes. With a faster service, set
 `AI_EFFORT` to `low`, `medium` or `high`, or to `default` if the service does not accept the setting.
 
-Tests: `./gradlew test` in `backend` (about two minutes, needs Docker but no AI model) and `npm test` in `frontend`.
+### On pull requests
+
+The rehearsal also runs as a GitHub Action. When a pull request adds a migration, the action builds the database as it is
+on the main branch, rehearses the new migration under traffic, and comments with the result. The check fails if users
+would be blocked, requests would break, or the migration does not go through. A new push updates the same comment. It
+needs no server and no account.
+
+Add `.github/workflows/rehearse.yml` to your project, with the path to your own migrations:
+
+```yaml
+on:
+  pull_request:
+    paths: ['db/migrations/**']
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: ayushYadav1107/migration_rehearsal@main
+        with:
+          migrations: db/migrations
+```
+
+Then add a folder called `rehearsal` with these files. There is a complete example in [`example`](example).
+
+| File | What it holds |
+| --- | --- |
+| `seed.sql` | Fills the tables. `:rows` is the number of rows, 1,000,000 unless you set `rows` in the workflow |
+| `requests.sql` | What your app normally asks the database. `:id` becomes a random number from 1 to `:rows` |
+| `slow.sql` | Optional: a slow query, such as a report, that is already running when the migration starts |
+
+[`action.yml`](action.yml) lists the other settings. Good to know:
+
+- Migrations have to be plain `.sql` files. They run in the order of the numbers in their names, each in its own
+  transaction, unless the file uses `CONCURRENTLY`, `COMMIT` or `VACUUM`. Files that undo a migration are skipped, and
+  changes to old migrations are ignored.
+- Your three files are read from the main branch, because that is what is running while the migration is made.
+- On pull requests from forks, GitHub does not allow a comment. The result is on the summary page of the run instead.
+- Every run builds the action from source first, which adds some time.
+
+### When a change has to wait
+
+Many changes need a table for only a moment, but wait behind whatever is using it, and everyone else then waits behind
+them. This gives up after 0.1 seconds, lets the others through, and tries again. Replace the `alter table` line with
+your own:
+
+```sql
+do $$
+begin
+  for attempt in 1..200 loop
+    begin
+      set local lock_timeout = '100ms';
+      alter table orders add column note text;
+      return;
+    exception when lock_not_available then
+      perform pg_sleep(0.3);
+    end;
+  end loop;
+  raise exception 'Could not get the lock';
+end $$;
+```
+
+Measured with the pull request check on [`example`](example), one run each on one laptop: 735 of 1,226 requests waited
+half a second or longer with the plain `alter table`, and 0 of 1,218 with this version.
+
+## Tests
+
+`./gradlew test` in `backend` (a few minutes, needs Docker but no AI model) and `npm test` in `frontend`.
 
 ## How it works
 
@@ -121,6 +193,6 @@ run `npm run record` in `frontend`.
 
 - [x] 1. Rehearse a change under traffic and show the result
 - [x] 2. Suggest a safer version with AI, and rehearse that too, to prove it is better
-- [ ] 3. Run on GitHub pull requests and comment with the result
+- [x] 3. Run on GitHub pull requests and comment with the result
 - [ ] 4. Test changes from real open-source projects and publish what was found
 - [ ] 5. Put it online
