@@ -1,0 +1,118 @@
+package dev.rehearsal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.DefaultApplicationArguments;
+
+/** What happens on a pull request, up to the text of the comment. */
+class CheckTest {
+
+	@TempDir
+	private Path folder;
+
+	@BeforeEach
+	void aShopWithOneTable() throws IOException {
+		for (String branch : new String[] { "before", "after" }) {
+			write(branch + "/db/V1__orders.sql", "create table orders (id bigint primary key, status text)");
+			write(branch + "/rehearsal/seed.sql", "insert into orders select n, 'paid' from generate_series(1, :rows) n;");
+			write(branch + "/rehearsal/requests.sql", "select * from orders where id = :id");
+		}
+	}
+
+	private void write(String file, String text) throws IOException {
+		Files.createDirectories(folder.resolve(file).getParent());
+		Files.writeString(folder.resolve(file), text);
+	}
+
+	private String[] arguments(Map<String, String> changed) {
+		return Map.of("before", folder + "/before", "after", folder + "/after", "comment", folder + "/comment.md", "migrations", "db",
+				"files", "rehearsal", "rows", "10000", "requests-per-second", "100", "slow-seconds", "3")
+			.entrySet()
+			.stream()
+			.map(option -> "--" + option.getKey() + "=" + changed.getOrDefault(option.getKey(), option.getValue()))
+			.toArray(String[]::new);
+	}
+
+	private Check.Change read() throws IOException {
+		return Check.read(new DefaultApplicationArguments(arguments(Map.of())));
+	}
+
+	@Test
+	void rehearsesOnlyTheNewFilesInTheOrderOfTheirNumbers() throws IOException {
+		for (String branch : new String[] { "before", "after" }) {
+			write(branch + "/db/V10__c.sql", "select 10 -- no semicolon");
+			write(branch + "/db/V2.1__b.sql", "select 21");
+			write(branch + "/db/V2__a.sql", "select 2");
+		}
+		write("after/db/R__view.sql", "select 'last'");
+		write("after/db/V12__index.sql", "create index concurrently i on orders (status);");
+		write("after/db/V11__note.sql", "alter table orders add note text;");
+		write("after/db/U11__note.sql", "alter table orders drop note;");
+		write("after/db/V11__note.down.sql", "alter table orders drop note;");
+		write("after/rehearsal/seed.sql", "insert into a table that only exists after the change");
+
+		Check.Change change = read();
+
+		assertThat(change.files()).containsExactly("V11__note.sql", "V12__index.sql", "R__view.sql");
+		assertThat(Sql.split(change.plan().setup())).hasSize(5).element(4).asString().startsWith("insert into orders");
+		assertThat(change.plan().setup()).containsSubsequence("select 2\n", "select 21\n", "select 10 ");
+		assertThat(Sql.split(change.plan().migration())).containsExactly("begin", "alter table orders add note text", "commit",
+				"create index concurrently i on orders (status)", "begin", "select 'last'", "commit");
+		assertThat(change.plan().slowSeconds()).isZero();
+	}
+
+	@Test
+	void hasNothingToDoWithoutANewMigrationOrWithoutTables() throws IOException {
+		assertThat(Check.run(arguments(Map.of()))).isZero();
+		assertThat(folder.resolve("comment.md")).doesNotExist();
+
+		Files.delete(folder.resolve("before/db/V1__orders.sql"));
+		assertThat(read().plan()).isNull();
+	}
+
+	@Test
+	void explainsWrongSettings() throws IOException {
+		assertThat(Check.run(arguments(Map.of("migrations", "typo")))).isEqualTo(1);
+		assertThat(folder.resolve("comment.md")).content().contains("could not be rehearsed", "no folder called typo");
+
+		write("after/db/V2__a.sql", "select 2");
+		assertThatThrownBy(() -> Check.read(new DefaultApplicationArguments(arguments(Map.of("rows", "many")))))
+			.hasMessageContaining("rows must be a whole number");
+		assertThatThrownBy(() -> Check.read(new DefaultApplicationArguments(arguments(Map.of("rows", "5000001")))))
+			.hasMessageContaining("rows must be less than or equal to 5000000");
+		Files.delete(folder.resolve("before/rehearsal/requests.sql"));
+		assertThatThrownBy(this::read).hasMessageContaining("Add a file called requests.sql to the folder rehearsal");
+	}
+
+	@Test
+	void commentsOnAChangeThatBlocksUsers() throws IOException {
+		write("before/rehearsal/slow.sql", "select count(*) from orders");
+		write("after/db/V2__note.sql", "alter table orders add note text;");
+
+		assertThat(Check.run(arguments(Map.of()))).isEqualTo(1);
+
+		assertThat(folder.resolve("comment.md")).content()
+			.startsWith("<!-- migration-rehearsal -->\n## 🔴 This change would block your users")
+			.contains("`V2__note.sql` ran on 10,000 rows while 100 requests a second", "had to wait", "```mermaid", "#when-a-change-has-to-wait");
+	}
+
+	@Test
+	void keepsErrorMessagesFromChangingTheComment() throws IOException {
+		write("after/db/V2__loud.sql", "do $$ begin raise exception '</sub> @everyone | `*'; end $$");
+
+		assertThat(Check.run(arguments(Map.of()))).isEqualTo(1);
+
+		assertThat(folder.resolve("comment.md")).content()
+			.contains("The change did not go through", "\\</sub\\> @\u200beveryone \\| \\`\\*")
+			.doesNotContain("mermaid", "What to do");
+	}
+}
