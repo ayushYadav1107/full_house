@@ -22,6 +22,13 @@ Measured with the first example in the app (1,000,000 rows, 200 requests a secon
 
 The second change did not go through, so it has to be tried again later, but no user noticed.
 
+### It happens in real projects
+
+I rehearsed 15 upgrades of [Umami](https://github.com/umami-software/umami) and
+[Mattermost](https://github.com/mattermost/mattermost) with their own SQL. 9 of them made people wait or broke the version
+that was still running. The slowest one, Umami 2.18, locked its largest table for 70 seconds, and for 113 seconds when I
+repeated it. **[See what was found](findings/README.md)**, including where my own safer version still falls short.
+
 ## Run it
 
 You need Docker, Java 21 and Node 26. From this folder:
@@ -81,6 +88,10 @@ The rehearsal also runs as a GitHub Action. When a pull request adds a migration
 on the main branch, rehearses the new migration under traffic, and comments with the result. The check fails if users
 would be blocked, requests would break, or the migration does not go through. A new push updates the same comment. It
 needs no server and no account.
+
+[![The comment on a pull request: 736 of 1,220 requests waited half a second or longer](docs/comment.png)](https://github.com/ayushYadav1107/migration_rehearsal/pull/5)
+
+That is a real run. See it on [the pull request](https://github.com/ayushYadav1107/migration_rehearsal/pull/5), which stays open as a demo.
 
 Add `.github/workflows/rehearse.yml` to your project, with the path to your own migrations:
 
@@ -157,6 +168,7 @@ half a second or longer with the plain `alter table`, and 0 of 1,218 with this v
    seconds the optional slow query starts, then your change.
 4. A watcher checks every 25 ms which locks the change holds and how many requests are stuck.
 5. The change runs once more on a fresh copy without requests, to record which tables and data it is meant to leave behind.
+   Pull requests skip this, because there is nothing to compare with.
 6. The container is deleted and the report is saved.
 
 For a safer version, the AI gets the plan and the measured result, and returns new SQL. That SQL goes through the same six
@@ -194,5 +206,5 @@ run `npm run record` in `frontend`.
 - [x] 1. Rehearse a change under traffic and show the result
 - [x] 2. Suggest a safer version with AI, and rehearse that too, to prove it is better
 - [x] 3. Run on GitHub pull requests and comment with the result
-- [ ] 4. Test changes from real open-source projects and publish what was found
+- [x] 4. Test changes from real open-source projects and [publish what was found](findings/README.md)
 - [ ] 5. Put it online
