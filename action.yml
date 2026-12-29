@@ -1,0 +1,40 @@
+name: Migration Rehearsal
+description: Runs the database migrations of a pull request under live traffic and comments with who would get stuck.
+
+inputs:
+  migrations:
+    description: Folder with the SQL migrations.
+    required: true
+  files:
+    description: Folder with seed.sql, requests.sql and, if you want a slow query running, slow.sql.
+    default: rehearsal
+  rows:
+    description: What :rows stands for in the SQL files. At most 5000000.
+    default: '1000000'
+  requests-per-second:
+    description: How many requests arrive each second, from 10 to 1000.
+    default: '200'
+  slow-seconds:
+    description: How long the transaction of slow.sql stays open, at most 30.
+    default: '4'
+  token:
+    description: Used to write the comment.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 21
+    - run: bash "$GITHUB_ACTION_PATH/action.sh"
+      shell: bash
+      env:
+        MIGRATIONS: ${{ inputs.migrations }}
+        FILES: ${{ inputs.files }}
+        ROWS: ${{ inputs.rows }}
+        REQUESTS_PER_SECOND: ${{ inputs.requests-per-second }}
+        SLOW_SECONDS: ${{ inputs.slow-seconds }}
+        PULL_REQUEST: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ inputs.token }}
