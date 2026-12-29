@@ -1,5 +1,6 @@
 package dev.rehearsal;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -21,7 +22,7 @@ final class Comment {
 	static String result(List<String> files, Plan plan, Report report) {
 		String title = switch (report.verdict()) {
 			case BLOCKS -> "🔴 This change would block your users";
-			case BREAKS -> "🔴 This change would break your app";
+			case BREAKS -> locked(report) ? "🔴 This change would block your users and break your app" : "🔴 This change would break your app";
 			case FAILED -> "🟡 The change did not go through";
 			case SLOWS -> "🟡 This change would slow your users down";
 			case SAFE -> "🟢 Users would not notice this change";
@@ -69,6 +70,7 @@ final class Comment {
 				Requests waiting for an answer. The change began after %s.
 
 				```mermaid
+				%%%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e5484d"}}}}%%%%
 				xychart-beta
 				    x-axis "Seconds" 0 --> %.1f
 				    y-axis "Waiting"
@@ -77,21 +79,42 @@ final class Comment {
 				""".formatted(Rehearser.seconds(report.migration().from()), timeline.getLast().at() / 1000.0, line);
 	}
 
+	/** Whether requests were slow and a lock explains it. */
+	private static boolean locked(Report report) {
+		return report.during().slow() > 0 && Math.max(report.waitedForLockMs(), longestLock(report)) >= Traffic.SLOW_MS;
+	}
+
+	private static long longestLock(Report report) {
+		return report.locks().isEmpty() ? 0 : report.locks().getFirst().heldMs();
+	}
+
 	private static String advice(Report report) {
-		String advice = "";
+		List<String> advice = new ArrayList<>();
 		if (report.verdict() == Verdict.BREAKS) {
-			advice = "The app that is running now does not work with the changed tables. First release a version that works with both, "
-					+ "then make this change in a later pull request.";
+			advice.add("The app that is running now does not work with the changed tables. First release a version that works with both, "
+					+ "then make this change in a later pull request.");
 		}
-		else if (report.verdict() == Verdict.BLOCKS && report.waitedForLockMs() >= Traffic.SLOW_MS) {
-			advice = "Do not let the change wait in line. Give up after a moment and try again: "
-					+ "[copy the loop that does this](" + HOME + "#when-a-change-has-to-wait).";
+		if (report.during().slow() == 0 || report.verdict() == Verdict.FAILED) {
+			// Nobody waited, or the change has to work first.
 		}
-		else if (report.verdict() == Verdict.BLOCKS) {
-			advice = "The change itself takes too long while nobody else can use the table. Add an index with `CREATE INDEX CONCURRENTLY`. "
-					+ "To change a type, fill a new column in small steps and then swap the two.";
+		else if (!locked(report)) {
+			advice.add("No long lock was seen, so the change was probably keeping the disk or the processor busy. "
+					+ "Run it at a quiet time, and try it on a copy of your real database first.");
 		}
-		return advice.isEmpty() ? "" : "\n**What to do:** " + advice + "\n";
+		else if (report.waitedForLockMs() > longestLock(report)) {
+			advice.add("Do not let the change wait in line. Give up after a moment and try again: "
+					+ "[copy the loop that does this](" + HOME + "#when-a-change-has-to-wait).");
+		}
+		else {
+			advice.add("The change itself takes too long while others cannot use the table. Add an index with `CREATE INDEX CONCURRENTLY`. "
+					+ "Update rows in small steps, each in a transaction of its own. To change a type, fill a new column that way and then swap the two. "
+					+ "[Here is an example](" + HOME + "/blob/main/findings/umami/safer/v2.11.0-safer.sql).");
+		}
+		return switch (advice.size()) {
+			case 0 -> "";
+			case 1 -> "\n**What to do:** " + advice.getFirst() + "\n";
+			default -> "\n**What to do:**\n\n- " + String.join("\n- ", advice) + "\n";
+		};
 	}
 
 	/** Error messages can contain anything. Without this, GitHub would read some of it as formatting, links or names. */

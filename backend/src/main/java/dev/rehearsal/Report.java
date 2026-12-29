@@ -6,7 +6,7 @@ import java.util.List;
  * What happened. All times are in milliseconds; points in time count from the first request.
  *
  * @param schema what the tables look like afterwards, or null if the change did not go through
- * @param outcome what the change does when nobody else is around, or null if it fails even then
+ * @param outcome what the change does when nobody else is around, or null if it fails even then or nobody asked
  */
 record Report(Verdict verdict, String summary, String migrationError, String requestError, long migrationMs,
 		long waitedForLockMs, int mostBlocked, List<Step> steps, List<Lock> locks, Stats before, Stats during,

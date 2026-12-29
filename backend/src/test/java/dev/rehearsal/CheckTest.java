@@ -6,12 +6,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.DefaultApplicationArguments;
+
+import dev.rehearsal.Report.Lock;
+import dev.rehearsal.Report.Point;
+import dev.rehearsal.Report.Span;
+import dev.rehearsal.Report.Stats;
+import dev.rehearsal.Report.Verdict;
 
 /** What happens on a pull request, up to the text of the comment. */
 class CheckTest {
@@ -102,7 +109,27 @@ class CheckTest {
 
 		assertThat(folder.resolve("comment.md")).content()
 			.startsWith("<!-- migration-rehearsal -->\n## 🔴 This change would block your users")
-			.contains("`V2__note.sql` ran on 10,000 rows while 100 requests a second", "had to wait", "```mermaid", "#when-a-change-has-to-wait");
+			.contains("`V2__note.sql` ran on 10,000 rows while 100 requests a second", "had to wait", "```mermaid", "%%{init: ", "#when-a-change-has-to-wait");
+	}
+
+	@Test
+	void givesAdviceForWhatWentWrong() {
+		String longLock = "The change itself takes too long";
+		String queue = "Do not let the change wait in line";
+		String busy = "keeping the disk or the processor busy";
+		assertThat(comment(Verdict.BREAKS, 700, 1000, 70_000)).contains("block your users and break your app", "- The app that is running now", "- " + longLock)
+			.doesNotContain(queue);
+		assertThat(comment(Verdict.BREAKS, 0, 0, 5)).contains("would break your app", "**What to do:** The app that is running now").doesNotContain(longLock);
+		assertThat(comment(Verdict.BLOCKS, 700, 4100, 5)).contains(queue).doesNotContain(longLock);
+		assertThat(comment(Verdict.SLOWS, 700, 0, 228)).contains(busy).doesNotContain(longLock, queue);
+		assertThat(comment(Verdict.SAFE, 0, 100, 5)).doesNotContain("What to do");
+	}
+
+	private static String comment(Verdict verdict, int slow, long waitedMs, long heldMs) {
+		Stats stats = new Stats(1000, slow, 0, 1, 1);
+		return Comment.result(List.of("V2.sql"), new Plan("p", "s", "m", "r", "", 0, 1000, 100, false),
+				new Report(verdict, "", null, null, 1, waitedMs, 1, List.of(), List.of(new Lock("orders", "ACCESS EXCLUSIVE", true, heldMs)),
+						stats, stats, List.of(new Point(0, 1, 0, 0, 1, 0)), new Span(0, 1), null, null, null));
 	}
 
 	@Test
