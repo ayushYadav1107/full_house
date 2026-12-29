@@ -50,6 +50,11 @@ class Rehearser {
 	}
 
 	Report rehearse(Plan plan, Consumer<Phase> progress) {
+		return rehearse(plan, true, progress);
+	}
+
+	/** @param compare fill in the report's outcome as well, which takes filling the tables and making the change once more */
+	Report rehearse(Plan plan, boolean compare, Consumer<Phase> progress) {
 		List<String> requests = Sql.split(Sql.fill(plan.requests(), "rows", plan.rows()));
 		if (requests.isEmpty()) {
 			throw new RehearsalException("Add at least one request to send while the change runs.");
@@ -67,6 +72,9 @@ class Rehearser {
 				run(admin, "alter database app owner to app");
 				guardAgainstRunaways(guard, database, password, stopped);
 				Report report = rehearse(plan, requests, database, admin, password, progress);
+				if (!compare) {
+					return report;
+				}
 				progress.accept(Phase.CHECKING);
 				return report.with(outcome(plan, database, admin, password));
 			}

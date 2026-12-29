@@ -47,7 +47,7 @@ final class Check {
 				return 0;
 			}
 			System.out.println("Rehearsing " + String.join(", ", change.files()));
-			Report report = new Rehearser().rehearse(change.plan(), phase -> System.out.println("- " + phase));
+			Report report = new Rehearser().rehearse(change.plan(), false, phase -> System.out.println("- " + phase));
 			System.out.println(report.verdict() + ": " + report.summary());
 			Files.writeString(comment, Comment.result(change.files(), change.plan(), report));
 			// Slow without a lock says more about the machine than about the change, so that is only worth a comment.
