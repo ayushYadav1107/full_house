@@ -285,7 +285,7 @@ class Rehearser {
 		return String.join(" ", parts);
 	}
 
-	private static String seconds(long ms) {
+	static String seconds(long ms) {
 		return ms < 1000 ? ms + " ms" : "%.1f s".formatted(ms / 1000.0);
 	}
 

@@ -1,0 +1,21 @@
+name: Rehearse migrations
+
+on:
+  pull_request:
+    paths: ['example/**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: ./
+        with:
+          migrations: example/migrations
+          files: example/rehearsal
