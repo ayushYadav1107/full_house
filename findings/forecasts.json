@@ -1,0 +1,146 @@
+{
+  "mattermost/v11.8.0.md": {
+    "verdict": "SAFE",
+    "sure": true,
+    "requests": 591,
+    "stuck": 0,
+    "errors": 0,
+    "longest": 1,
+    "summary": "No request would wait half a second."
+  },
+  "mattermost/v12.0.0.md": {
+    "verdict": "SAFE",
+    "sure": true,
+    "requests": 416,
+    "stuck": 0,
+    "errors": 0,
+    "longest": 1,
+    "summary": "No request would wait half a second."
+  },
+  "mattermost/v6.0.0.md": {
+    "verdict": "BREAKS",
+    "sure": true,
+    "requests": 17077,
+    "stuck": 16717,
+    "errors": 4260,
+    "longest": 83200,
+    "summary": "4,260 of 17,077 requests would return an error, starting with: column \"parentid\" of relation \"posts\" does not exist. 16,717 of 17,077 requests would wait half a second or longer. The longest would take 83 s. The change locks idx_posts_message_txt for 83 s, and nobody can read or write the table in that time."
+  },
+  "mattermost/v6.7.0.md": {
+    "verdict": "BLOCKS",
+    "sure": false,
+    "requests": 507,
+    "stuck": 2,
+    "errors": 0,
+    "longest": 516,
+    "summary": "2 of 507 requests would wait half a second or longer. The longest would take 516 ms. The change locks posts for 521 ms, and nobody can write to the table in that time."
+  },
+  "mattermost/v7.5.0.md": {
+    "verdict": "SAFE",
+    "sure": true,
+    "requests": 410,
+    "stuck": 0,
+    "errors": 0,
+    "longest": 44,
+    "summary": "No request would wait half a second."
+  },
+  "mattermost/v7.9.0.md": {
+    "verdict": "SAFE",
+    "sure": false,
+    "requests": 461,
+    "stuck": 0,
+    "errors": 0,
+    "longest": 289,
+    "summary": "No request would wait half a second."
+  },
+  "mattermost/v9.0.0.md": {
+    "verdict": "SAFE",
+    "sure": true,
+    "requests": 402,
+    "stuck": 0,
+    "errors": 0,
+    "longest": 1,
+    "summary": "No request would wait half a second."
+  },
+  "umami/v2.11.0-safer.md": {
+    "verdict": "SAFE",
+    "sure": true,
+    "requests": 6292,
+    "stuck": 0,
+    "errors": 0,
+    "longest": 99,
+    "summary": "No request would wait half a second."
+  },
+  "umami/v2.11.0.md": {
+    "verdict": "BREAKS",
+    "sure": true,
+    "requests": 6895,
+    "stuck": 6421,
+    "errors": 1149,
+    "longest": 32469,
+    "summary": "1,149 of 6,895 requests would return an error, starting with: null value in column \"visit_id\" of relation \"website_event\" violates not-null constraint. 6,421 of 6,895 requests would wait half a second or longer. The longest would take 32 s. The change has to wait 749 ms for another transaction to finish, and new requests queue up behind it. The change locks website_event for 32 s, and nobody can read or write the table in that time."
+  },
+  "umami/v2.11.2.md": {
+    "verdict": "BREAKS",
+    "sure": true,
+    "requests": 492,
+    "stuck": 0,
+    "errors": 163,
+    "longest": 433,
+    "summary": "163 of 492 requests would return an error, starting with: column \"event_key\" of relation \"event_data\" does not exist."
+  },
+  "umami/v2.14.0.md": {
+    "verdict": "BLOCKS",
+    "sure": true,
+    "requests": 746,
+    "stuck": 209,
+    "errors": 0,
+    "longest": 1723,
+    "summary": "209 of 746 requests would wait half a second or longer. The longest would take 1.7 s. The change has to wait 782 ms for another transaction to finish, and new requests queue up behind it. The change locks website_event for 941 ms, and nobody can read or write the table in that time."
+  },
+  "umami/v2.18.0.md": {
+    "verdict": "BREAKS",
+    "sure": true,
+    "requests": 8663,
+    "stuck": 8164,
+    "errors": 1424,
+    "longest": 41003,
+    "summary": "1,424 of 8,663 requests would return an error, starting with: column \"hostname\" of relation \"session\" does not exist. 8,164 of 8,663 requests would wait half a second or longer. The longest would take 41 s. The change has to wait 772 ms for another transaction to finish, and new requests queue up behind it. The change locks website_event for 41 s, and nobody can read or write the table in that time."
+  },
+  "umami/v2.3.0.md": {
+    "verdict": "BREAKS",
+    "sure": true,
+    "requests": 737,
+    "stuck": 159,
+    "errors": 147,
+    "longest": 1666,
+    "summary": "147 of 737 requests would return an error, starting with: column \"event_id\" of relation \"event_data\" does not exist. 159 of 737 requests would wait half a second or longer. The longest would take 1.7 s. The change locks event_data for 1.7 s, and nobody can read or write the table in that time."
+  },
+  "umami/v2.5.0.md": {
+    "verdict": "BLOCKS",
+    "sure": true,
+    "requests": 1922,
+    "stuck": 1350,
+    "errors": 0,
+    "longest": 7584,
+    "summary": "1,350 of 1,922 requests would wait half a second or longer. The longest would take 7.6 s. The change locks event_data for 7.6 s, and nobody can write to the table in that time."
+  },
+  "umami/v3.1.0.md": {
+    "verdict": "BREAKS",
+    "sure": true,
+    "requests": 562,
+    "stuck": 16,
+    "errors": 93,
+    "longest": 728,
+    "summary": "93 of 562 requests would return an error, starting with: column \"share_id\" does not exist. 16 of 562 requests would wait half a second or longer. The longest would take 728 ms. The change has to wait 727 ms for another transaction to finish, and new requests queue up behind it."
+  },
+  "umami/v3.3.0.md": {
+    "verdict": "SAFE",
+    "sure": true,
+    "requests": 461,
+    "stuck": 0,
+    "errors": 0,
+    "longest": 93,
+    "summary": "No request would wait half a second."
+  }
+}
