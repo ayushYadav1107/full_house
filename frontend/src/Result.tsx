@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { one, recorded, type Phase, type Plan, type Rehearsal, type Report, type Stats } from './api.ts'
+import { useEffect, useState, ViewTransition } from 'react'
+import { one, recorded, recordingById, type Phase, type Plan, type Rehearsal, type Report, type Stats } from './api.ts'
 import { ago, count, day, duration } from './format.ts'
 import RunChart from './RunChart.tsx'
 import Safer from './Safer.tsx'
 import { Sql } from './Sql.tsx'
+import Sticker from './Sticker.tsx'
 import { VerdictTitle } from './verdicts.tsx'
 
 const working = (rehearsal: Rehearsal | null | undefined) => !!rehearsal && ['QUEUED', 'RUNNING'].includes(rehearsal.status)
@@ -13,6 +14,7 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   const { data, error } = useQuery({
     queryKey: ['rehearsal', id],
     queryFn: () => one(id),
+    initialData: () => (recorded ? recordingById(id) : undefined),
     refetchInterval: ({ state }) => (working(state.data) || working(state.data?.suggestion) ? 700 : false),
   })
   const name = data?.plan.name
@@ -26,13 +28,20 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   const [watched, setWatched] = useState(false)
   if (data && !data.report && !watched) setWatched(true)
 
-  if (!data) return <p role="status" className="page py-14 text-lg">{error ? error.message : 'Loading…'}</p>
+  if (!data)
+    return (
+      <div className="page flex min-h-[55vh] flex-col items-start justify-center gap-6 py-14">
+        {error && <Sticker name="lock" turn={-6} floats size="size-36" />}
+        <p role="status" className="text-lg">{error ? error.message : 'Loading…'}</p>
+        {error && <a href="#new" className="button-main">Pick an example</a>}
+      </div>
+    )
   const { plan, report, status } = data
 
   return (
     <article className="page py-10 sm:py-14">
       <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-semibold">{plan.name}{data.saferFor && ', the AI’s version'}</span>
+        <ViewTransition name={`run-${id}`} share="title" default="none"><span className="font-semibold">{plan.name}{data.saferFor && ', the AI’s version'}</span></ViewTransition>
         <span className="text-sm text-muted">{recorded ? `Recorded ${day(data.createdAt)}` : ago(data.createdAt)}</span>
         {data.saferFor && <a href={`#${data.saferFor}`} className="text-sm underline underline-offset-4">Back to the original</a>}
       </p>
@@ -112,7 +121,11 @@ export function Progress({ rehearsal: { status, phase, saferFor }, heading }: { 
         {phases.map(([key, text], i) => (
           <li key={key} aria-current={i === current ? 'step' : undefined}
             className={`flex items-center gap-3.5 ${i === current ? 'font-semibold' : i > current ? 'text-muted' : ''}`}>
-            <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 ${i < current ? 'border-flow bg-flow' : i === current ? 'border-stuck bg-stuck motion-safe:animate-pulse' : 'border-edge'}`} />
+            {i === current ? (
+              <Sticker name="request" floats size="size-11" className="-mx-4 -my-3 shrink-0" />
+            ) : (
+              <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 ${i < current ? 'border-flow bg-flow' : 'border-edge'}`} />
+            )}
             {text}
             {i < current && <span className="sr-only">, done</span>}
           </li>

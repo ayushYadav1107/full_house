@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import type { Verdict } from './api.ts'
 import { count, ticks } from './format.ts'
 import { Key } from './RunChart.tsx'
+import { VerdictSticker } from './Sticker.tsx'
 import { useReplay } from './useReplay.ts'
 
-export type Run = { name: string; safer?: boolean; curve: { began: number; seconds: number; waiting: number[] } }
+export type Run = { name: string; safer?: boolean; verdict?: Verdict; curve: { began: number; seconds: number; waiting: number[] } }
 
 const LONGEST_REPLAY = 6
 
@@ -23,7 +25,8 @@ export default function QueueChart({ runs, label, playAtOnce = false }: { runs: 
 
   return (
     <figure>
-      <div className="flex flex-wrap gap-x-12 gap-y-5">
+      <div className="relative flex flex-wrap gap-x-12 gap-y-5">
+        {now === null && runs[0].verdict && <VerdictSticker verdict={runs[0].verdict} className="absolute -top-3 right-0 -rotate-6 max-sm:size-22" />}
         {runs.map((run) => (
           <p key={run.name} className="leading-tight">
             <span className={`block text-5xl font-bold tracking-tight tabular-nums sm:text-7xl ${run.safer ? '' : 'text-stuck'}`}>

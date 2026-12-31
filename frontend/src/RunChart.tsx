@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Report, Span } from './api.ts'
 import { count, duration, ticks } from './format.ts'
+import { VerdictSticker } from './Sticker.tsx'
 import { useReplay } from './useReplay.ts'
 
 const SLOW_MS = 500
@@ -40,6 +41,11 @@ export default function RunChart({ report, playAtOnce = false }: { report: Repor
         {seconds.slice(1).map((second) => (
           <div key={second} className="absolute inset-y-0 border-l border-rule/60" style={{ left: x(second * 1000) }} />
         ))}
+        {now !== null && (
+          <svg viewBox={`0 0 ${end} ${points.length}`} preserveAspectRatio="none" className="absolute inset-0 size-full fill-ink opacity-6" aria-hidden>
+            {points.map((p, i) => <rect key={p.at} x={p.at} y={i + 0.14} width={Math.max(p.worstMs, end / 220)} height={0.72} />)}
+          </svg>
+        )}
         <div className="absolute inset-0" style={shown}>
           <div className="absolute inset-y-0 border-l border-dashed border-edge" style={{ left: x(migration.from) }} />
           <div className="absolute inset-y-0 border-l border-dashed border-edge" style={{ left: x(migration.to) }} />
@@ -52,6 +58,7 @@ export default function RunChart({ report, playAtOnce = false }: { report: Repor
           </svg>
         </div>
 
+        {now === null && <VerdictSticker verdict={report.verdict} className="absolute top-3 right-1 rotate-6 max-sm:size-22" />}
         <p className="pointer-events-none absolute bottom-3 left-0 leading-tight sm:bottom-5">
           <span className={`block text-5xl font-bold tracking-tight tabular-nums sm:text-7xl ${during.slow > 0 && waiting > during.requests / 50 ? 'text-stuck' : ''}`}>
             {count(waiting)}

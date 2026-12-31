@@ -97,9 +97,10 @@ export const newest = async (): Promise<Summary[]> =>
     ? recordings.map(({ id, status, createdAt, plan: { name }, report: { verdict, during: { requests, slow, failed, worstMs } } }) =>
         ({ id, name, status, verdict, requests, slow, failed, worstMs, createdAt }))
     : call('')
+export const recordingById = (id: string): Rehearsal | undefined => everyRecording.find((run) => run.id === id)
 export async function one(id: string): Promise<Rehearsal> {
   if (!recorded) return call(`/${encodeURIComponent(id)}`)
-  const run = everyRecording.find((run) => run.id === id)
+  const run = recordingById(id)
   if (!run) throw new Error('This recording does not exist.')
   return run
 }
