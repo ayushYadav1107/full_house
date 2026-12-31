@@ -11,6 +11,8 @@ export function ticks(max: number, steps = 5): number[] {
   return Array.from({ length: Math.ceil(Math.max(max, 1) / step) + 1 }, (_, i) => i * step)
 }
 
+export const day = (date: string) => `on ${new Date(date).toLocaleDateString('en', { dateStyle: 'long' })}`
+
 const UNITS = [['day', 86_400_000], ['hour', 3_600_000], ['minute', 60_000]] as const
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 

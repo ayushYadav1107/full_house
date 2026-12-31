@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:demo": "npm run build -- --mode demo",
     "lint": "oxlint --deny-warnings",
     "test": "node --test src/*.test.ts",
     "preview": "vite preview",

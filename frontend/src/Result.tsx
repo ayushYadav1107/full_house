@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { one, type Phase, type Plan, type Rehearsal, type Report, type Stats } from './api.ts'
-import { ago, count, duration } from './format.ts'
+import { one, recorded, type Phase, type Plan, type Rehearsal, type Report, type Stats } from './api.ts'
+import { ago, count, day, duration } from './format.ts'
 import RunChart from './RunChart.tsx'
 import Safer from './Safer.tsx'
 import { Sql } from './Sql.tsx'
@@ -13,7 +13,7 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   const { data, error } = useQuery({
     queryKey: ['rehearsal', id],
     queryFn: () => one(id),
-    refetchInterval: ({ state }) => (!state.data || working(state.data) || working(state.data.suggestion) ? 700 : false),
+    refetchInterval: ({ state }) => (working(state.data) || working(state.data?.suggestion) ? 700 : false),
   })
   const name = data?.plan.name
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
     <article className="page py-10 sm:py-14">
       <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="font-semibold">{plan.name}{data.saferFor && ', the AI’s version'}</span>
-        <span className="text-sm text-muted">{ago(data.createdAt)}</span>
+        <span className="text-sm text-muted">{recorded ? `Recorded ${day(data.createdAt)}` : ago(data.createdAt)}</span>
         {data.saferFor && <a href={`#${data.saferFor}`} className="text-sm underline underline-offset-4">Back to the original</a>}
       </p>
       <div aria-live="polite" className="mt-3">
@@ -51,12 +51,12 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
           <Progress rehearsal={data} />
         )}
       </div>
-      <button type="button" className="button-quiet mt-6" onClick={() => onEdit(plan)}>Edit and run again</button>
+      <button type="button" className="button-quiet mt-6" onClick={() => onEdit(plan)}>{recorded ? 'See how it was set up' : 'Edit and run again'}</button>
 
       {report && (
         <>
           <section aria-label="What happened" className="scheme-dark -mx-5 mt-10 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
-            <RunChart report={report} playAtOnce={watched} />
+            <RunChart report={report} playAtOnce={watched || recorded} />
           </section>
           {!data.saferFor && report.verdict !== 'SAFE' && (
             <>

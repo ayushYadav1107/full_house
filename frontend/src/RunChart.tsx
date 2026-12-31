@@ -45,7 +45,7 @@ export default function RunChart({ report, playAtOnce = false }: { report: Repor
           <svg viewBox={`0 0 ${end} ${points.length}`} preserveAspectRatio="none" className="absolute inset-0 size-full" role="img" aria-label={report.summary}>
             {points.map((p, i) => (
               <rect key={p.at} x={p.at} y={i + 0.14} width={Math.max(p.worstMs, end / 220)} height={0.72}
-                className={p.worstMs >= SLOW_MS ? 'fill-stuck' : 'fill-flow'}
+                className={p.failed > 0 ? 'fill-warn' : p.worstMs >= SLOW_MS ? 'fill-stuck' : 'fill-flow'}
                 opacity={hovered === null || hovered === i ? 1 : 0.45} />
             ))}
           </svg>
@@ -85,6 +85,7 @@ export default function RunChart({ report, playAtOnce = false }: { report: Repor
           <span>Each line is {duration(width)} of requests, from arriving to being answered.</span>
           <Key className="bg-flow">Answered in under half a second</Key>
           <Key className="bg-stuck">Waited half a second or longer</Key>
+          {points.some((p) => p.failed > 0) && <Key className="bg-warn">Some returned an error</Key>}
         </p>
         <button type="button" className="button-quiet text-ink" onClick={replay}>{now === null ? 'Replay' : 'Start again'}</button>
       </figcaption>

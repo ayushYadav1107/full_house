@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { Plan } from './api.ts'
+import { recorded, SOURCE, type Plan } from './api.ts'
 import { examples } from './examples.ts'
 import Home from './Home.tsx'
 import NewPlan from './NewPlan.tsx'
@@ -25,6 +25,12 @@ export default function App() {
 
   return (
     <>
+      {recorded && (
+        <p className="scheme-dark border-b border-rule bg-raised px-5 py-2.5 text-center text-sm text-pretty text-ink">
+          You are watching recordings of real runs. To test your own change,{' '}
+          <a href={`${SOURCE}#run-it`} className="font-medium underline underline-offset-4">run it on your computer</a>.
+        </p>
+      )}
       <header className={page ? 'border-b border-rule' : 'scheme-dark bg-paper text-ink'}>
         <div className="page flex items-center justify-between gap-4 py-4">
           <a href="#" className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
@@ -34,7 +40,10 @@ export default function App() {
             </svg>
             Migration Rehearsal
           </a>
-          {page !== 'new' && <a href="#new" className="button-quiet">New rehearsal</a>}
+          <nav className="flex items-center gap-4 text-sm font-medium">
+            {recorded && <a href={SOURCE} className="underline-offset-4 hover:underline max-sm:hidden">GitHub</a>}
+            {page !== 'new' && <a href="#new" className="button-quiet">{recorded ? 'Examples' : 'New rehearsal'}</a>}
+          </nav>
         </div>
       </header>
       <main ref={main} tabIndex={-1}>

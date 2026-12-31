@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { newest, type Plan, type Report } from './api.ts'
+import { newest, recorded, recordings } from './api.ts'
 import { ago, count, duration } from './format.ts'
-import recordings from './recordings.json'
 import RunChart from './RunChart.tsx'
 import { Sql } from './Sql.tsx'
 import { Badge } from './verdicts.tsx'
 
-const [blocked, timedOut] = recordings as { plan: Plan; report: Report }[]
+const [blocked, timedOut] = recordings
 
 export default function Home() {
   const [safe, setSafe] = useState(false)
@@ -24,7 +23,7 @@ export default function Home() {
               <p className="text-lg text-pretty text-muted">
                 Migration Rehearsal runs your database change on a throwaway PostgreSQL while requests keep arriving, so you find out before your users do.
               </p>
-              <a href="#new" className="button-main mt-5">Rehearse a change</a>
+              <a href="#new" className="button-main mt-5">{recorded ? 'Try an example' : 'Rehearse a change'}</a>
             </div>
           </div>
 
@@ -84,8 +83,8 @@ function Past() {
   return (
     <section className="pb-20">
       <div className="flex items-end justify-between gap-4">
-        <h2 className="text-3xl font-bold">Your rehearsals</h2>
-        <a href="#new" className="button-quiet">New rehearsal</a>
+        <h2 className="text-3xl font-bold">{recorded ? 'Every recorded run' : 'Your rehearsals'}</h2>
+        {!recorded && <a href="#new" className="button-quiet">New rehearsal</a>}
       </div>
       {error && <p role="alert" className="mt-6 text-bad">{error.message}</p>}
       {data?.length === 0 && <p className="mt-6 text-muted">None yet. Pick one of the examples to see your first result in about ten seconds.</p>}
@@ -98,7 +97,7 @@ function Past() {
               <span className="text-sm text-muted tabular-nums">
                 {r.failed ? `${count(r.failed)} of ${count(r.requests!)} got an error` : r.slow ? `${count(r.slow)} stuck, up to ${duration(r.worstMs!)}` : r.worstMs !== null && `Longest wait ${duration(r.worstMs)}`}
               </span>
-              <span className="text-sm text-muted sm:text-right">{ago(r.createdAt)}</span>
+              {!recorded && <span className="text-sm text-muted sm:text-right">{ago(r.createdAt)}</span>}
             </a>
           </li>
         ))}
