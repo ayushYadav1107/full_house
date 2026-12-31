@@ -46,9 +46,9 @@ Much better, but not perfectly. I wrote [another version of the 2.11.0 change](u
 | [Theirs](umami/v2.11.0.md) | 8,576 of 8,622 | 1,436 | 41.1 s |
 | [Mine](umami/v2.11.0-safer.md) | 2,221 of 8,741 | 0 | 5.4 s |
 
-It gives the same result and never locks the table for long. Still, everything stood still twice, for a few seconds each time,
-in all four runs. By then nobody was waiting for a lock: they were waiting for the disk. Pauses between the steps
-did not cure it, and neither did more memory. So I would still run this one at a quiet time.
+It gives the same result and never locks the table for long. Still, everything stood still for a few seconds in five of seven runs,
+and in the other two nobody was stuck. It was not a lock, neither on the table nor on its rows: they were waiting for the disk.
+Pauses between the steps did not cure it, and neither did more memory. So I would still run this one at a quiet time.
 
 Rehearsing also caught a mistake of mine. My last step looked instant, but PostgreSQL read the whole table while everyone waited,
 because I removed the check that would have saved it the work in the same command.

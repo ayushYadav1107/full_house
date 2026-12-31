@@ -81,7 +81,7 @@ export default function Upgrades() {
               label={`Their version: ${theirs.summary} The safer version: ${safer.summary}`} />
           </Stage>
           <p className="mt-5 max-w-[68ch] text-pretty text-muted">
-            Everything still stood still twice, for a few seconds each time, in all four runs. By then nobody was waiting for a lock: they were waiting for the disk. So even this one is best run at a quiet time.
+            Everything still stood still for a few seconds in five of seven runs. Nobody was waiting for a lock then: they were waiting for the disk. So even this one is best run at a quiet time.
           </p>
         </section>
 
