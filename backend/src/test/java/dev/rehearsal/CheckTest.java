@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.DefaultApplicationArguments;
+import tools.jackson.databind.json.JsonMapper;
 
 import dev.rehearsal.Report.Lock;
 import dev.rehearsal.Report.Point;
@@ -84,6 +86,17 @@ class CheckTest {
 
 		Files.delete(folder.resolve("before/db/V1__orders.sql"));
 		assertThat(read().plan()).isNull();
+	}
+
+	@Test
+	void onlyWritesDownThePlanWhenAsked() throws IOException {
+		write("after/db/V2__note.sql", "alter table orders add note text;");
+		String[] arguments = Arrays.copyOf(arguments(Map.of()), 9);
+		arguments[8] = "--plan=" + folder + "/plan.json";
+
+		assertThat(Check.run(arguments)).isZero();
+		assertThat(new JsonMapper().readValue(folder.resolve("plan.json").toFile(), Plan.class)).isEqualTo(read().plan());
+		assertThat(folder.resolve("comment.md")).doesNotExist();
 	}
 
 	@Test

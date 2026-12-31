@@ -3,6 +3,7 @@
 #
 #   bash findings/run.sh umami            all of them
 #   bash findings/run.sh umami v2.11.0    just one
+#   PLANS=1 bash findings/run.sh umami    only writes down what would be rehearsed, for npm run forecast in frontend
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -43,7 +44,7 @@ v12.0.0 213 234'
     ;;
 esac
 
-[ -n "$(ls ../backend/build/libs/migration-rehearsal-*.jar 2> /dev/null)" ] || (cd ../backend && sh ./gradlew -q bootJar)
+(cd ../backend && sh ./gradlew -q bootJar)
 
 work=.work/$project
 if [ ! -d "$work/source/$folder" ]; then
@@ -78,7 +79,7 @@ while read -r name old new; do
     awk -v at="$old" '/^--- / { on = 1; for (i = 2; i < NF; i++) if ($i == "from" && at < $(i + 1) + 0 || $i == "until" && at > $(i + 1) + 0) on = 0; next }
       NR == 1 { on = 1 } on' "$file" > "$work/before/rehearsal/${file##*/}"
   done
-  java -jar ../backend/build/libs/migration-rehearsal-*.jar check --before="$work/before" --after="$work/after" \
+  java -jar ../backend/build/libs/migration-rehearsal-*[0-9].jar check --before="$work/before" --after="$work/after" \
     --migrations=migrations --files=rehearsal --rows="${ROWS:-1000000}" --requests-per-second=200 --slow-seconds=0 \
-    --comment="$project/$name.md" < /dev/null || true # a red result is a result
+    --comment="$project/$name.md" ${PLANS:+--plan="$work/$name.json"} < /dev/null || true # a red result is a result
 done <<< "$upgrades"
