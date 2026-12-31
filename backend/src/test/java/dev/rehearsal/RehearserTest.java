@@ -171,6 +171,17 @@ class RehearserTest {
 	}
 
 	@Test
+	void changingEveryRowLocksTheRowsButNotTheTable() {
+		Report report = rehearse("update invoices set tax_rate = 19", "", 1_000_000, true);
+
+		assertThat(report.verdict()).as(report.summary()).isEqualTo(Verdict.BLOCKS);
+		assertThat(report.locks()).singleElement().matches(lock -> lock.onlyRows() && lock.table().equals("invoices"));
+		assertThat(report.locks().getFirst().heldMs()).isBetween(500L, report.migrationMs() + 100);
+		assertThat(report.summary()).contains("kept rows of invoices locked");
+		assertThat(moments).extracting(Moment::lock).contains(Moment.Lock.HOLDING_ROWS).doesNotContain(Moment.Lock.HOLDING);
+	}
+
+	@Test
 	void buildingAnIndexConcurrentlyDoesNotLockOutWriters() {
 		Report plain = rehearse("create index on invoices (customer_id)", "", 1_000_000, false);
 		Report concurrent = rehearse("create index concurrently on invoices (customer_id)", "", 1_000_000, false);

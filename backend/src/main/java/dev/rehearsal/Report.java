@@ -31,8 +31,19 @@ record Report(Verdict verdict, String summary, String migrationError, String req
 	record Step(String sql, long ms) {
 	}
 
-	/** A lock the change took that stops other sessions from writing, or from reading as well. */
+	/**
+	 * A lock the change took that stops other sessions from writing, or from reading as well.
+	 *
+	 * @param mode as PostgreSQL calls it, or ROWS if only the rows it changed were locked. Those are only noticed when
+	 * somebody needs one, so then the time is the longest that anybody waited for one.
+	 */
 	record Lock(String table, String mode, boolean blocksReads, long heldMs) {
+
+		static final String ROWS = "ROWS";
+
+		boolean onlyRows() {
+			return mode.equals(ROWS);
+		}
 	}
 
 	record Stats(int requests, int slow, int failed, long p99Ms, long worstMs) {

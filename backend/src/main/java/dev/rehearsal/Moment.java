@@ -24,7 +24,9 @@ record Moment(Phase phase, Long now, Integer waiting, List<Group> groups, Stretc
 		/** The change waits for somebody, and whoever comes later may have to wait for the change. */
 		WAITING,
 		/** The change holds a lock that keeps others from writing, or from reading as well. */
-		HOLDING, NONE
+		HOLDING,
+		/** Somebody waits for a row that the change has changed. */
+		HOLDING_ROWS, NONE
 	}
 
 	static Moment phase(Phase phase) {

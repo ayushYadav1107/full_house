@@ -105,6 +105,11 @@ final class Comment {
 			advice.add("Do not let the change wait in line. Give up after a moment and try again: "
 					+ "[copy the loop that does this](" + HOME + "#when-a-change-has-to-wait).");
 		}
+		else if (report.locks().getFirst().onlyRows()) {
+			advice.add("Whoever wants to change a row that the change has already touched has to wait until it is done. "
+					+ "Change the rows in small steps, each in a transaction of its own. Then nobody waits longer than one step. "
+					+ "[Here is an example](" + HOME + "/blob/main/findings/umami/safer/v2.11.0-safer.sql).");
+		}
 		else {
 			advice.add("The change itself takes too long while others cannot use the table. Add an index with `CREATE INDEX CONCURRENTLY`. "
 					+ "Update rows in small steps, each in a transaction of its own. To change a type, fill a new column that way and then swap the two. "

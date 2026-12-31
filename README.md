@@ -173,8 +173,8 @@ half a second or longer with the plain `alter table`, and 0 of 1,218 with this v
 2. It starts a new PostgreSQL 18 container and runs your setup SQL to create and fill the tables.
 3. Requests start arriving at a steady rate over 20 connections, like an app with a connection pool. After two quiet
    seconds the optional slow query starts, then your change.
-4. A watcher checks every 25 ms which locks the change holds and how many requests are stuck. Browsers get what is new
-   five times a second over server-sent events.
+4. A watcher checks every 25 ms which tables and rows the change has locked and how many requests are stuck. Browsers get
+   what is new five times a second over server-sent events.
 5. The change runs once more on a fresh copy without requests, to record which tables and data it is meant to leave behind.
    Pull requests skip this, because there is nothing to compare with.
 6. The container is deleted and the report is saved.
