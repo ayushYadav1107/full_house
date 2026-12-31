@@ -50,7 +50,10 @@ const orders = { relation: 1, name: 'orders' }
 const plan = { requestsPerSecond: 200, slowSeconds: 0 } as Plan
 /** One request that reads, one that writes, and a change that holds one lock. */
 const facts = (mode: number, ms: number): Facts => ({
-  requests: [{ locks: [{ ...orders, mode: 0 }], ms: 1 }, { locks: [{ ...orders, mode: 2 }], ms: 1 }],
+  requests: [
+    { sql: 'select', locks: [{ ...orders, mode: 0 }], changes: [], ms: 1 },
+    { sql: 'update', locks: [{ ...orders, mode: 2 }], changes: [orders.relation], ms: 1 },
+  ],
   slowQuery: null, steps: [], error: null, retriesAfter: null,
   transactions: [{ to: ms, timeout: 0, locks: [{ ...orders, mode, at: 0 }], errors: [null, null] }],
 })
@@ -67,8 +70,24 @@ test('a lock keeps out those it conflicts with, for as long as it is held', () =
 })
 
 test('writers that wait use up the connections, so readers wait as well', () => {
-  const { report } = forecast(facts(4, 5000), plan)
+  const { report, requests } = forecast(facts(4, 5000), plan)
   assert.ok(report.during.slow > 800, `${report.during.slow}`)
+  assert.deepEqual(requests.map((request) => request.waitsFor), [{ what: 'connection' }, { what: 'table', table: 'orders' }])
+})
+
+test('whoever wants to change an updated row has to wait, readers do not', async () => {
+  const [example] = examples
+  const { transactions, requests } = await observe(() => new PGlite(), { ...example, rows: 1000, slowQuery: '', migration: 'update orders set tax_rate = 19 where id <= 500' })
+  assert.deepEqual(transactions[0].locks.map((lock) => lock.rows?.share), [undefined, undefined, 0.5]) // the table, its index, half of the rows
+  assert.deepEqual(requests.map((request) => request.changes.length), [0, 1])
+
+  const seen = facts(2, 1000)
+  seen.transactions[0].locks.push({ ...orders, mode: 2, at: 0, rows: { share: 0.1, until: 0 } })
+  const { report, requests: [select, update] } = forecast(seen, plan)
+  assert.equal(select.worstMs, 1)
+  assert.deepEqual(update.waitsFor, { what: 'rows', table: 'orders' })
+  assert.ok(update.slow > 0 && update.slow < 20, `${update.slow}`) // a tenth of the writers from the first half second
+  assert.match(report.summary, /rows it touches in orders locked for up to 1.0 s/)
 })
 
 test('says so when a faster or slower server would change the answer', () => {
