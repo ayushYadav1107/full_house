@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { SOURCE } from './api.ts'
-import { projects, safer, upgrades, wentBadly, type Upgrade } from './findings.ts'
+import { projectOf, projects, safer, upgrades, wentBadly, type Upgrade } from './findings.ts'
 import { count, duration } from './format.ts'
 import QueueChart from './QueueChart.tsx'
+import Sticker from './Sticker.tsx'
 import { Badge } from './verdicts.tsx'
 
 const worst = upgrades.reduce((a, b) => (b.longest > a.longest ? b : a))
 const theirs = upgrades.find((upgrade) => safer.file === upgrade.file.replace('.md', '-safer.md'))!
-const nameOf = (upgrade: Upgrade) => `${projects.find((project) => project.upgrades.includes(upgrade))!.name} ${upgrade.version}`
+const nameOf = (upgrade: Upgrade) => `${projectOf(upgrade)} ${upgrade.version}`
+const verdictOf = ({ result }: Upgrade) => (result.includes('blocks') ? 'BLOCKS' : result === 'breaks' ? 'BREAKS' : 'SAFE')
 
 /** Fifteen upgrades of real projects, from the findings folder: npm run findings. */
 export default function Upgrades() {
@@ -23,7 +25,10 @@ export default function Upgrades() {
       <section className="scheme-dark -mt-px bg-paper pt-8 pb-14 text-ink sm:pt-14">
         <div className="page">
           <div className="grid items-end gap-x-14 gap-y-6 lg:grid-cols-[1fr_25rem]">
-            <h1>{upgrades.length} real upgrades. {wentBadly.length} went badly.</h1>
+            <div className="relative">
+              <h1>{upgrades.length} real upgrades. {wentBadly.length} went badly.</h1>
+              <Sticker name="clock" turn={10} floats className="absolute right-0 -top-18 max-lg:hidden" />
+            </div>
             <p className="text-lg text-pretty text-muted">
               Umami counts website visits and Mattermost is a team chat. Their own database changes ran here on a million rows, while 200 requests a second kept arriving.
             </p>
@@ -33,7 +38,7 @@ export default function Upgrades() {
             {count(worst.stuck)} of {count(worst.requests)} requests waited half a second or longer. The longest took {duration(worst.longest)}, and in the first round {duration(worst.rounds[0])}.
           </p>
           <div className="mt-7">
-            <QueueChart runs={[{ name: nameOf(worst), curve: worst.curve! }]} label={worst.summary} playAtOnce />
+            <QueueChart runs={[{ name: nameOf(worst), verdict: verdictOf(worst), curve: worst.curve! }]} label={worst.summary} playAtOnce />
           </div>
         </div>
       </section>
@@ -112,13 +117,13 @@ const Scale = () => (
 )
 
 function Row({ upgrade }: { upgrade: Upgrade }) {
-  const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(false) // stays there, so that closing can be animated too
   const { version, result, rounds, why, summary, curve } = upgrade
   const [shortest, longest] = [Math.min(...rounds), Math.max(...rounds)]
   const colour = result === 'safe' ? 'bg-flow' : 'bg-stuck'
   return (
-    <details className="group border-t border-rule" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className={`${ROW} -mx-3 cursor-pointer list-none rounded-lg px-3 py-4 hover:bg-ink/4 [&::-webkit-details-marker]:hidden`}>
+    <details className="group border-t border-rule" onToggle={() => setSeen(true)}>
+      <summary onClick={() => setSeen(true)} className={`${ROW} -mx-3 cursor-pointer list-none rounded-lg px-3 py-4 hover:bg-ink/4 [&::-webkit-details-marker]:hidden`}>
         <div>
           <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="text-lg font-bold tabular-nums">{version}</span>
@@ -134,18 +139,18 @@ function Row({ upgrade }: { upgrade: Upgrade }) {
           {[10, 100, 1000, 10_000, 100_000].map((ms) => <span key={ms} className="absolute inset-y-0 border-l border-rule" style={{ left: at(ms) }} />)}
           <span className="absolute inset-y-0 border-l border-dashed border-ink" style={{ left: at(500) }} />
           <span className={`absolute top-1/2 h-0.5 -translate-y-1/2 ${colour}`} style={{ left: at(shortest), right: `calc(100% - ${at(longest)})` }} />
-          {rounds.map((ms, i) => <span key={i} className={`absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-paper ${colour}`} style={{ left: at(ms) }} />)}
-          <span className="absolute top-1/2 ml-3.5 -translate-y-1/2 bg-paper px-0.5 text-sm font-semibold whitespace-nowrap tabular-nums group-hover:bg-transparent" style={{ left: at(longest) }}>{duration(longest)}</span>
+          {rounds.map((ms, i) => <span key={i} className={`arrives absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-paper ${colour}`} style={{ left: at(ms) }} />)}
+          <span className="arrives absolute top-1/2 ml-3.5 -translate-y-1/2 bg-paper px-0.5 text-sm font-semibold whitespace-nowrap tabular-nums group-hover:bg-transparent" style={{ left: at(longest) }}>{duration(longest)}</span>
         </div>
         <svg viewBox="0 0 20 20" aria-hidden className="size-5 self-center fill-none stroke-muted stroke-2 transition-transform group-open:rotate-180 max-md:hidden">
           <path d="M5 8l5 5 5-5" />
         </svg>
       </summary>
-      {open && (
+      {seen && (
         <div className="pb-7">
           <div className="scheme-dark rounded-2xl border border-rule bg-paper p-5 text-ink sm:p-8">
             <p className="max-w-[72ch] text-pretty wrap-anywhere">{summary}</p>
-            {curve && <div className="mt-7"><QueueChart runs={[{ name: nameOf(upgrade), curve }]} label={summary} playAtOnce /></div>}
+            {curve && <div className="mt-7"><QueueChart runs={[{ name: nameOf(upgrade), verdict: verdictOf(upgrade), curve }]} label={summary} playAtOnce /></div>}
             <a href={`${SOURCE}/blob/main/findings/${upgrade.file}`} className="mt-5 inline-block text-sm font-medium underline underline-offset-4">Read the full report</a>
           </div>
         </div>
