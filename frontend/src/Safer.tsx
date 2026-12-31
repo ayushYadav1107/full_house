@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { recorded, suggest, type Rehearsal, type Report, type Stats } from './api.ts'
-import { Code, Progress } from './Result.tsx'
+import { Code, Working } from './Result.tsx'
 import { count, duration } from './format.ts'
 import { judge } from './judge.ts'
+import LiveStage from './LiveStage.tsx'
 import RunChart from './RunChart.tsx'
 
 const TONES = { good: 'text-good', warn: 'text-warn', bad: 'text-bad' }
@@ -29,7 +30,7 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
             </p>
           </>
         ) : working ? (
-          <Progress rehearsal={suggestion} heading="safer" />
+          <Working rehearsal={suggestion} heading="safer" />
         ) : judgement ? (
           <>
             <h2 id="safer" className={`text-3xl font-bold ${TONES[judgement.tone]}`}>{judgement.title}</h2>
@@ -43,6 +44,7 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
         )}
       </div>
 
+      {suggestion?.status === 'RUNNING' && <LiveStage rehearsal={suggestion} />}
       {suggestion && !working && (
         <>
           {suggestion.explanation && (

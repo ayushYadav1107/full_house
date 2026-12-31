@@ -2,11 +2,16 @@ package dev.rehearsal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,9 +30,21 @@ class RehearserTest {
 
 	private final Rehearser rehearser = new Rehearser();
 	private final List<Phase> phases = new ArrayList<>();
+	private final List<Moment> moments = Collections.synchronizedList(new ArrayList<>());
 
 	private Report rehearse(String migration, String slowQuery, int rows, boolean inTransaction) {
-		return rehearser.rehearse(new Plan("test", SETUP, migration, REQUESTS, slowQuery, 3, rows, 100, inTransaction), phases::add);
+		return rehearser.rehearse(new Plan("test", SETUP, migration, REQUESTS, slowQuery, 3, rows, 100, inTransaction), new Progress() {
+
+			@Override
+			public void phase(Phase phase) {
+				phases.add(phase);
+			}
+
+			@Override
+			public void moment(Moment moment) {
+				moments.add(moment);
+			}
+		});
 	}
 
 	@Test
@@ -42,6 +59,31 @@ class RehearserTest {
 		assertThat(report.summary()).contains("had to wait");
 		assertThat(report.timeline()).anyMatch(point -> point.waiting() > 150).last().matches(point -> point.waiting() < 20);
 		assertThat(phases).containsExactlyElementsOf(EnumSet.range(Phase.STARTING, Phase.CHECKING));
+	}
+
+	@Test
+	void whoeverWatchesEndsUpWithTheSamePictureAsTheReport() {
+		Report report = rehearse("alter table invoices add column note text", REPORT, 10_000, true);
+
+		Map<Long, Moment.Group> groups = new TreeMap<>();
+		for (Moment moment : moments) {
+			if (moment.groups() != null) {
+				moment.groups().forEach(group -> groups.put(group.at(), group));
+			}
+		}
+		assertThat(groups.values()).extracting(Moment.Group::at, Moment.Group::requests, Moment.Group::answered,
+				Moment.Group::failed, Moment.Group::worstMs)
+			.containsExactlyElementsOf(report.timeline().stream()
+				.map(p -> tuple(p.at(), p.requests(), p.requests(), p.failed(), p.worstMs())).toList());
+		assertThat(moments).extracting(Moment::waiting).filteredOn(Objects::nonNull)
+			.allMatch(waiting -> waiting >= 0).anyMatch(waiting -> waiting > 150).last().isEqualTo(0);
+		assertThat(moments).extracting(Moment::now).filteredOn(Objects::nonNull).isSorted().hasSizeGreaterThan(25);
+		assertThat(moments).extracting(Moment::lock).filteredOn(Objects::nonNull).startsWith(Moment.Lock.WAITING)
+			.endsWith(Moment.Lock.NONE);
+		assertThat(moments).extracting(Moment::migration).filteredOn(Objects::nonNull).last()
+			.isEqualTo(new Moment.Stretch(report.migration().from(), report.migration().to()));
+		assertThat(moments).extracting(Moment::slowQuery).filteredOn(Objects::nonNull).last()
+			.isEqualTo(new Moment.Stretch(report.slowQuery().from(), report.slowQuery().to()));
 	}
 
 	@Test

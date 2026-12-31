@@ -24,6 +24,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -93,6 +94,42 @@ class ApiTest {
 			.andExpect(jsonPath("$[?(@.id == '" + id + "')].name").value("Add a note"))
 			.andExpect(jsonPath("$[?(@.id == '" + id + "')].failed").value(0))
 			.andExpect(jsonPath("$[?(@.id == '" + id + "')].verdict").value("SAFE"));
+	}
+
+	/** The events a viewer got so far, once there are enough of them. */
+	private List<String> events(MockHttpServletResponse viewer, String enough) throws Exception {
+		for (int i = 0; i < 600 && !viewer.getContentAsString().contains(enough); i++) {
+			Thread.sleep(100);
+		}
+		return List.of(viewer.getContentAsString().split("\n\n"));
+	}
+
+	@Test
+	void letsPeopleWatchWhileItRuns() throws Exception {
+		String id = add("alter table t add column note text");
+		String path = "/api/rehearsals/" + id + "/live";
+		MockHttpServletResponse early = mvc.perform(get(path)).andReturn().getResponse();
+		for (int i = 0; i < 300 && early.getStatus() == 204; i++) { // not started yet
+			Thread.sleep(100);
+			early = mvc.perform(get(path)).andReturn().getResponse();
+		}
+		assertThat(early.getContentType()).startsWith("text/event-stream");
+		List<String> beginning = events(early, "WARMING_UP");
+		assertThat(beginning.getFirst()).contains("event:start", "STARTING");
+		assertThat(beginning.get(1)).contains("event:moment", "FILLING");
+
+		// Somebody loses the connection after the first event. Their browser says which one that was.
+		String lastSeen = beginning.getFirst().lines().filter(line -> line.startsWith("id:")).findFirst().orElseThrow().substring(3);
+		MockHttpServletResponse back = mvc.perform(get(path).header("Last-Event-ID", lastSeen)).andReturn().getResponse();
+		MockHttpServletResponse stranger = mvc.perform(get(path).header("Last-Event-ID", "other:7")).andReturn().getResponse();
+
+		List<String> all = events(early, "event:end");
+		assertThat(all.getLast()).contains("event:end");
+		assertThat(all).anyMatch(event -> event.contains("\"answered\""));
+		assertThat(events(back, "event:end")).isEqualTo(all.subList(1, all.size()));
+		assertThat(events(stranger, "event:end")).isEqualTo(all);
+		mvc.perform(get("/api/rehearsals/" + id)).andExpect(jsonPath("$.status").value("DONE")); // the end means that it can be read
+		mvc.perform(get("/api/rehearsals/" + UUID.randomUUID() + "/live")).andExpect(status().isNoContent());
 	}
 
 	private ResultActions suggest(String id) throws Exception {

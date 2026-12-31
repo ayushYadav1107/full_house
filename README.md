@@ -47,7 +47,10 @@ In a second terminal:
 cd frontend && npm install && npm run dev
 ```
 
-Open http://localhost:5173 and pick an example.
+Open http://localhost:5173 and pick an example. You watch the rehearsal while it happens: who is waiting right now, and for
+what.
+
+![A live rehearsal: a one-line change waits for a slow query, hundreds of requests pile up behind it, and the verdict appears](docs/live.gif)
 
 ### Safer versions
 
@@ -169,7 +172,8 @@ half a second or longer with the plain `alter table`, and 0 of 1,218 with this v
 2. It starts a new PostgreSQL 18 container and runs your setup SQL to create and fill the tables.
 3. Requests start arriving at a steady rate over 20 connections, like an app with a connection pool. After two quiet
    seconds the optional slow query starts, then your change.
-4. A watcher checks every 25 ms which locks the change holds and how many requests are stuck.
+4. A watcher checks every 25 ms which locks the change holds and how many requests are stuck. Browsers get what is new
+   five times a second over server-sent events.
 5. The change runs once more on a fresh copy without requests, to record which tables and data it is meant to leave behind.
    Pull requests skip this, because there is nothing to compare with.
 6. The container is deleted and the report is saved.
@@ -184,6 +188,9 @@ Choices worth knowing about:
   model "fixed" a slow change by emptying the table first. It was fast, nobody waited, and every row was gone.
 - **Waits are timed from when a request was due, not from when it was sent.** Users keep arriving while a database is
   stuck. Timing only the requests that got through would hide most of the problem.
+- **Watching does not change the result.** The rehearsal only adds to a list in memory, and every viewer reads that list on
+  a thread of its own, so a slow browser cannot hold up a measurement. Whoever joins late or reconnects first gets what they
+  missed. A test checks that the live updates add up to exactly the final report.
 - **`fsync` stays on.** Testcontainers turns it off by default, which makes writes look faster than they are.
 - **The SQL is treated as hostile.** It runs as an ordinary database user, in a container with limits on memory,
   processors and processes. The rehearsal is stopped after 5 minutes or 5 GB.

@@ -20,7 +20,13 @@ export const VerdictTitle = ({ verdict }: { verdict: Verdict }) => (
 )
 
 export function Badge({ status, verdict }: { status: Status; verdict: Verdict | null }) {
-  if (!verdict) return <span className="text-muted">{STATUSES[status]}</span>
+  if (!verdict)
+    return (
+      <span className="inline-flex items-center gap-2 text-muted">
+        {status === 'RUNNING' && <span className="size-2 rounded-full bg-stuck motion-safe:animate-pulse" aria-hidden />}
+        {STATUSES[status]}
+      </span>
+    )
   const { short, colour, icon } = VERDICTS[verdict]
   return (
     <span className={`inline-flex items-center gap-1.5 font-semibold ${colour}`}>

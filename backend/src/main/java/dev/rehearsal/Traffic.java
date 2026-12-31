@@ -5,9 +5,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -25,7 +24,7 @@ class Traffic implements AutoCloseable {
 	/** A wait this long is one a user notices. */
 	static final long SLOW_MS = 500;
 
-	private record Request(long at, long ms, boolean failed) {
+	record Request(long at, long ms, boolean failed) {
 	}
 
 	private final List<String> statements;
@@ -33,7 +32,7 @@ class Traffic implements AutoCloseable {
 	private final double nanosPerRequest;
 	private final long start = System.nanoTime();
 	private final AtomicLong next = new AtomicLong();
-	private final Queue<Request> done = new ConcurrentLinkedQueue<>();
+	private final List<Request> done = Collections.synchronizedList(new ArrayList<>());
 	private final List<Thread> threads = new ArrayList<>();
 	private volatile long stopAt = Long.MAX_VALUE;
 	private volatile String firstError;
@@ -50,10 +49,44 @@ class Traffic implements AutoCloseable {
 		return (System.nanoTime() - start) / 1_000_000;
 	}
 
+	private long due(long number) {
+		return (long) (number * nanosPerRequest);
+	}
+
+	/** When a request arrives, or arrived, counting both requests and milliseconds from the first one. */
+	long arrivalOf(long number) {
+		return due(number) / 1_000_000;
+	}
+
+	/** How many requests have arrived by then, answered or not. */
+	int arrivedBy(long ms) {
+		long until = Math.min(ms * 1_000_000 + 1, stopAt); // one that is due at this very moment counts
+		int number = (int) (until / nanosPerRequest);
+		while (due(number) < until) {
+			number++;
+		}
+		while (number > 0 && due(number - 1) >= until) {
+			number--;
+		}
+		return number;
+	}
+
+	/** Requests that were answered after the first so many answers. */
+	List<Request> answeredSince(int count) {
+		synchronized (done) {
+			return List.copyOf(done.subList(count, done.size()));
+		}
+	}
+
+	/** Whether no more requests will arrive. */
+	boolean closed() {
+		return stopAt != Long.MAX_VALUE;
+	}
+
 	private void run(Connection connection) {
 		while (true) {
 			long number = next.getAndIncrement();
-			long due = (long) (number * nanosPerRequest);
+			long due = due(number);
 			try {
 				long early = due - (System.nanoTime() - start);
 				if (early > 0) {

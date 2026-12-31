@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import dev.rehearsal.Report.Lock;
 
@@ -30,11 +31,12 @@ class LockWatcher {
 	private SQLException error;
 	private volatile boolean stopped;
 
-	LockWatcher(Connection connection, int migrationPid, int slowQueryPid) {
-		thread = Thread.ofPlatform().daemon().start(() -> run(connection, migrationPid, slowQueryPid));
+	/** @param changes is told whenever the change starts or stops waiting for others, or keeping them out */
+	LockWatcher(Connection connection, int migrationPid, int slowQueryPid, Consumer<Moment.Lock> changes) {
+		thread = Thread.ofPlatform().daemon().start(() -> run(connection, migrationPid, slowQueryPid, changes));
 	}
 
-	private void run(Connection connection, int migrationPid, int slowQueryPid) {
+	private void run(Connection connection, int migrationPid, int slowQueryPid, Consumer<Moment.Lock> changes) {
 		try (PreparedStatement sessions = connection.prepareStatement("""
 				select coalesce(bool_or(pid = ?), false), count(*) filter (where pid not in (?, ?))
 				from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'""");
@@ -47,22 +49,32 @@ class LockWatcher {
 			sessions.setInt(3, slowQueryPid);
 			locks.setInt(1, migrationPid);
 			long last = System.nanoTime();
+			Moment.Lock told = Moment.Lock.NONE;
 			while (!stopped) {
 				Thread.sleep(EVERY_MS);
 				long now = System.nanoTime();
 				double elapsed = (now - last) / 1e6;
 				last = now;
+				Moment.Lock state = Moment.Lock.NONE;
+				boolean waiting;
 				try (ResultSet row = sessions.executeQuery()) {
 					row.next();
-					waitedMs += row.getBoolean(1) ? elapsed : 0;
+					waiting = row.getBoolean(1);
+					waitedMs += waiting ? elapsed : 0;
 					mostBlocked = Math.max(mostBlocked, row.getInt(2));
 				}
 				try (ResultSet row = locks.executeQuery()) {
 					while (row.next()) {
 						if (MODES.containsKey(row.getString(2))) {
 							held.merge(new Key(row.getString(1), row.getString(2)), elapsed, Double::sum);
+							state = Moment.Lock.HOLDING;
 						}
 					}
+				}
+				state = waiting ? Moment.Lock.WAITING : state;
+				if (state != told) {
+					changes.accept(state);
+					told = state;
 				}
 			}
 		}

@@ -6,7 +6,7 @@ import { ago, count, duration } from './format.ts'
 import QueueLab from './QueueLab.tsx'
 import RunChart from './RunChart.tsx'
 import { Sql } from './Sql.tsx'
-import Sticker from './Sticker.tsx'
+import Sticker, { VerdictSticker } from './Sticker.tsx'
 import { Badge } from './verdicts.tsx'
 
 const [blocked, timedOut] = recordings
@@ -66,7 +66,7 @@ export default function Home() {
       <div className="page">
         <QueueLab />
         <section className="rises relative mb-16 grid items-center gap-x-14 gap-y-6 border-y border-rule py-12 md:grid-cols-[auto_1fr]">
-          <Sticker name="elephant" turn={7} floats size="size-36" className="absolute right-4 -bottom-7 max-lg:hidden" />
+          <Sticker name="works" turn={9} floats size="size-36" className="absolute right-4 -bottom-7 max-lg:hidden" />
           <p className="text-7xl font-bold tracking-tight text-bad tabular-nums sm:text-8xl">
             {wentBadly.length}<span className="ml-3 text-3xl text-muted">of {upgrades.length}</span>
           </p>
@@ -120,13 +120,14 @@ function Past() {
       <ul className="mt-6 border-b border-rule">
         {data?.map((r) => (
           <li key={r.id} className="rises border-t border-rule">
-            <a href={`#${r.id}`} className="-mx-3 grid gap-x-6 gap-y-1 rounded-lg px-3 py-4 hover:bg-ink/4 sm:grid-cols-[1fr_11rem_13rem_7rem] sm:items-baseline">
+            <a href={`#${r.id}`} className="group relative -mx-3 grid gap-x-6 gap-y-1 rounded-lg px-3 py-4 hover:bg-ink/4 sm:grid-cols-[1fr_11rem_13rem_7rem] sm:items-baseline">
               <ViewTransition name={`run-${r.id}`} share="title" default="none"><span className="w-fit font-semibold">{r.name}</span></ViewTransition>
               <Badge status={r.status} verdict={r.verdict} />
               <span className="text-sm text-muted tabular-nums">
                 {r.failed ? `${count(r.failed)} of ${count(r.requests!)} got an error` : r.slow ? `${count(r.slow)} stuck, up to ${duration(r.worstMs!)}` : r.worstMs !== null && `Longest wait ${duration(r.worstMs)}`}
               </span>
               {!recorded && <span className="text-sm text-muted sm:text-right">{ago(r.createdAt)}</span>}
+              {r.verdict && <VerdictSticker verdict={r.verdict} size="size-24" className="pointer-events-none absolute top-1/2 right-6 z-10 -mt-12 hidden rotate-6 lg:group-hover:block lg:group-focus-visible:block" />}
             </a>
           </li>
         ))}
