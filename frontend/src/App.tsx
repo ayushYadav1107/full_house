@@ -4,13 +4,14 @@ import { examples } from './examples.ts'
 import Home from './Home.tsx'
 import NewPlan from './NewPlan.tsx'
 import Result from './Result.tsx'
+import Upgrades from './Upgrades.tsx'
 
 const onHashChange = (listener: () => void) => {
   addEventListener('hashchange', listener)
   return () => removeEventListener('hashchange', listener)
 }
 
-/** Three pages: the home page, #new, and #<id> for one rehearsal. Results can be bookmarked and Back works. */
+/** Four pages: the home page, #new, #upgrades, and #<id> for one rehearsal. Results can be bookmarked and Back works. */
 export default function App() {
   const page = useSyncExternalStore(onHashChange, () => location.hash.slice(1))
   const [draft, setDraft] = useState<Plan>(examples[0])
@@ -31,7 +32,7 @@ export default function App() {
           <a href={`${SOURCE}#run-it`} className="font-medium underline underline-offset-4">run it on your computer</a>.
         </p>
       )}
-      <header className={page ? 'border-b border-rule' : 'scheme-dark bg-paper text-ink'}>
+      <header className={['', 'upgrades'].includes(page) ? 'scheme-dark bg-paper text-ink' : 'border-b border-rule'}>
         <div className="page flex items-center justify-between gap-4 py-4">
           <a href="#" className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
             <svg viewBox="0 0 24 24" aria-hidden className="size-6">
@@ -41,6 +42,7 @@ export default function App() {
             Migration Rehearsal
           </a>
           <nav className="flex items-center gap-4 text-sm font-medium">
+            <a href="#upgrades" aria-current={page === 'upgrades' ? 'page' : undefined} className="underline-offset-4 hover:underline aria-[current]:underline max-sm:hidden">Real upgrades</a>
             {recorded && <a href={SOURCE} className="underline-offset-4 hover:underline max-sm:hidden">GitHub</a>}
             {page !== 'new' && <a href="#new" className="button-quiet">{recorded ? 'Examples' : 'New rehearsal'}</a>}
           </nav>
@@ -51,6 +53,8 @@ export default function App() {
           <Home />
         ) : page === 'new' ? (
           <NewPlan initial={draft} onAdded={(id) => { location.hash = id }} />
+        ) : page === 'upgrades' ? (
+          <Upgrades />
         ) : (
           <Result key={page} id={page} onEdit={(plan) => { setDraft(plan); location.hash = 'new' }} />
         )}
