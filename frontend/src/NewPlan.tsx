@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { add, type Plan } from './api.ts'
+import { add, recorded, recordingOf, SOURCE, type Plan } from './api.ts'
 import { examples } from './examples.ts'
+import { day } from './format.ts'
 import { SqlEditor } from './Sql.tsx'
 
 export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: (id: string) => void }) {
@@ -14,6 +15,7 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
       onAdded(id)
     },
   })
+  const recording = recorded ? recordingOf(plan) : undefined
   const set = (change: Partial<Plan>) => setPlan({ ...plan, ...change })
   const number = (key: 'rows' | 'requestsPerSecond' | 'slowSeconds', label: string, min: number, max: number) => (
     <label className="block text-sm font-semibold">
@@ -27,7 +29,7 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
     <div className="page py-10 sm:py-14">
       <h1 className="sm:text-5xl">What do you want to change?</h1>
       <fieldset className="mt-8">
-        <legend className="text-sm text-muted">Start from an example, or write your own below</legend>
+        <legend className="text-sm text-muted">{recorded ? 'Pick an example to see what happened' : 'Start from an example, or write your own below'}</legend>
         <div className="mt-3 flex flex-wrap gap-2">
           {examples.map((example) => (
             <button key={example.name} type="button" aria-pressed={example.name === plan.name} onClick={() => setPlan(example)}
@@ -37,12 +39,14 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
           ))}
         </div>
       </fieldset>
+      {recording && <button type="button" className="button-main mt-6 lg:hidden" onClick={() => onAdded(recording.id)}>Watch the recorded run</button>}
 
       <form
         className="mt-10 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]"
         onSubmit={(event) => {
           event.preventDefault()
-          save.mutate(plan)
+          if (recording) onAdded(recording.id)
+          else if (!recorded) save.mutate(plan)
         }}
       >
         <div className="space-y-6">
@@ -64,8 +68,18 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
             <span><span className="font-semibold">Run in one transaction</span><br /><span className="text-muted">Turn off for CREATE INDEX CONCURRENTLY.</span></span>
           </label>
           {save.error && <p role="alert" className="font-medium text-bad">{save.error.message}</p>}
-          <button className="button-main w-full" disabled={save.isPending}>{save.isPending ? 'Sending…' : 'Rehearse this change'}</button>
-          <p className="text-sm text-muted">Runs in a new database that is deleted afterwards. Your own is never touched.</p>
+          <button className="button-main w-full" disabled={save.isPending || (recorded && !recording)}>
+            {recorded ? 'Watch the recorded run' : save.isPending ? 'Sending…' : 'Rehearse this change'}
+          </button>
+          <p className="text-sm text-muted" aria-live="polite">
+            {!recorded ? (
+              'Runs in a new database that is deleted afterwards. Your own is never touched.'
+            ) : recording ? (
+              `Recorded ${day(recording.createdAt)} with exactly these settings.`
+            ) : (
+              <>You changed this example, and there is no recording of that. <a href={`${SOURCE}#run-it`} className="text-ink underline underline-offset-4">Run it on your computer</a> to find out.</>
+            )}
+          </p>
         </div>
       </form>
     </div>

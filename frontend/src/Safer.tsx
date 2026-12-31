@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { suggest, type Rehearsal, type Report, type Stats } from './api.ts'
+import { recorded, suggest, type Rehearsal, type Report, type Stats } from './api.ts'
 import { Code, Progress } from './Result.tsx'
 import { count, duration } from './format.ts'
 import { judge } from './judge.ts'
@@ -45,7 +45,12 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
 
       {suggestion && !working && (
         <>
-          {suggestion.explanation && <p className="mt-3 max-w-[62ch] whitespace-pre-line text-pretty text-muted">{suggestion.explanation}</p>}
+          {suggestion.explanation && (
+            <figure className="mt-5 max-w-[62ch] text-muted">
+              <figcaption className="text-sm font-semibold text-ink">In the AI’s own words. They can be wrong: only its SQL is tested.</figcaption>
+              <blockquote className="mt-1.5 whitespace-pre-line text-pretty">{suggestion.explanation}</blockquote>
+            </figure>
+          )}
           {suggestion.report && (
             <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
               <Code title="The AI’s version" text={suggestion.plan.migration} copy
@@ -65,7 +70,7 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
         </>
       )}
 
-      {!working && judgement?.tone !== 'good' && (
+      {!recorded && !working && judgement?.tone !== 'good' && (
         <div className="mt-6">
           <button type="button" className={suggestion ? 'button-quiet' : 'button-main'} disabled={ask.isPending} onClick={() => ask.mutate()}>
             {ask.isPending ? 'Sending…' : suggestion ? 'Try another version' : 'Find a safer version'}

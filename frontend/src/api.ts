@@ -1,3 +1,5 @@
+import file from './recordings.json'
+
 export type Plan = {
   name: string
   setup: string
@@ -59,6 +61,16 @@ export type Summary = {
   createdAt: string
 }
 
+/** The public website has no server (vite --mode demo). It shows these recordings of real runs instead of running new ones. */
+export const recorded = import.meta.env.MODE === 'demo'
+export const SOURCE = 'https://github.com/ayushYadav1107/migration_rehearsal'
+export const recordings = file as (Rehearsal & { report: Report })[]
+const everyRecording = recordings.flatMap((run) => (run.suggestion ? [run, run.suggestion] : [run]))
+
+/** The recording of exactly this plan. The name does not matter. */
+export const recordingOf = (plan: Plan) =>
+  everyRecording.find((run) => (Object.keys(plan) as (keyof Plan)[]).every((key) => key === 'name' || run.plan[key] === plan[key]))
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api/rehearsals${path}`, {
     ...(body !== undefined && {
@@ -80,5 +92,14 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 
 export const add = (plan: Plan) => call<{ id: string }>('', plan)
 export const suggest = (id: string) => call<{ id: string }>(`/${encodeURIComponent(id)}/suggestion`, {})
-export const newest = () => call<Summary[]>('')
-export const one = (id: string) => call<Rehearsal>(`/${encodeURIComponent(id)}`)
+export const newest = async (): Promise<Summary[]> =>
+  recorded
+    ? recordings.map(({ id, status, createdAt, plan: { name }, report: { verdict, during: { requests, slow, failed, worstMs } } }) =>
+        ({ id, name, status, verdict, requests, slow, failed, worstMs, createdAt }))
+    : call('')
+export async function one(id: string): Promise<Rehearsal> {
+  if (!recorded) return call(`/${encodeURIComponent(id)}`)
+  const run = everyRecording.find((run) => run.id === id)
+  if (!run) throw new Error('This recording does not exist.')
+  return run
+}
