@@ -6,6 +6,8 @@ I rehearsed 15 upgrades of two open-source projects on a million rows, while 200
 The changes and the tables are theirs, taken from their repositories. The rows and the requests are made up. They follow what the
 version before each upgrade sends to its database.
 
+**[See them as charts](https://ayushyadav1107.github.io/migration_rehearsal/#upgrades)**
+
 ## Umami
 
 A web analytics tool. Its page views, visitors and their details grow with every visit. These are all upgrades since 2.0 that
