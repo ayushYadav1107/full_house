@@ -11,9 +11,11 @@
     "test": "node --test src/*.test.ts",
     "preview": "vite preview",
     "record": "node scripts/record.mjs",
-    "findings": "node scripts/findings.ts"
+    "findings": "node scripts/findings.ts",
+    "forecast": "node scripts/forecast.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.5.17",
     "@fontsource-variable/archivo": "^6.0.0",
     "@fontsource-variable/jetbrains-mono": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
