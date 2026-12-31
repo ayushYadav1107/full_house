@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react'
 import { recorded, SOURCE, type Plan } from './api.ts'
 import { examples } from './examples.ts'
+import ForecastPage from './ForecastPage.tsx'
 import Home from './Home.tsx'
 import NewPlan from './NewPlan.tsx'
 import Result from './Result.tsx'
@@ -9,7 +10,7 @@ import Upgrades from './Upgrades.tsx'
 
 const address = () => location.hash.slice(1)
 
-/** Four pages: the home page, #new, #upgrades, and #<id> for one rehearsal. Results can be bookmarked and Back works. */
+/** Five pages: the home page, #new, #forecast, #upgrades, and #<id> for one rehearsal. Results can be bookmarked and Back works. */
 export default function App() {
   const [page, setPage] = useState(address)
   useEffect(() => {
@@ -17,7 +18,12 @@ export default function App() {
     addEventListener('hashchange', follow)
     return () => removeEventListener('hashchange', follow)
   }, [])
-  const [draft, setDraft] = useState<Plan>(examples[0])
+  const [draft, setDraft] = useState<Plan>(() => JSON.parse(sessionStorage.getItem('draft') ?? 'null') ?? examples[0])
+  const go = (page: string, plan: Plan) => {
+    setDraft(plan)
+    sessionStorage.setItem('draft', JSON.stringify(plan)) // so that reloading does not lose what somebody wrote
+    location.hash = page
+  }
   const main = useRef<HTMLElement>(null)
   const last = useRef(page)
   useLayoutEffect(() => {
@@ -31,8 +37,8 @@ export default function App() {
     <>
       {recorded && (
         <p className="scheme-dark border-b border-rule bg-raised px-5 py-2.5 text-center text-sm text-pretty text-ink">
-          You are watching recordings of real runs. To test your own change,{' '}
-          <a href={`${SOURCE}#run-it`} className="font-medium underline underline-offset-4">run it on your computer</a>.
+          These are recordings of real runs. You can also{' '}
+          <a href="#new" className="font-medium underline underline-offset-4">try your own SQL</a> and get a forecast.
         </p>
       )}
       <header className={['', 'upgrades'].includes(page) ? 'scheme-dark bg-paper text-ink' : 'border-b border-rule'}>
@@ -47,7 +53,7 @@ export default function App() {
           <nav className="flex items-center gap-4 text-sm font-medium">
             <a href="#upgrades" aria-current={page === 'upgrades' ? 'page' : undefined} className="underline-offset-4 hover:underline aria-[current]:underline max-sm:hidden">Real upgrades</a>
             {recorded && <a href={SOURCE} className="underline-offset-4 hover:underline max-sm:hidden">GitHub</a>}
-            <a href="#new" aria-current={page === 'new' ? 'page' : undefined} className="button-quiet aria-[current]:border-action">{recorded ? 'Examples' : 'New rehearsal'}</a>
+            <a href="#new" aria-current={page === 'new' ? 'page' : undefined} className="button-quiet aria-[current]:border-action">{recorded ? 'Try your SQL' : 'New rehearsal'}</a>
           </nav>
         </div>
       </header>
@@ -57,11 +63,13 @@ export default function App() {
             {page === '' ? (
               <Home />
             ) : page === 'new' ? (
-              <NewPlan initial={draft} onAdded={(id) => { location.hash = id }} />
+              <NewPlan initial={draft} onAdded={(id) => { location.hash = id }} onForecast={(plan) => go('forecast', plan)} />
+            ) : page === 'forecast' ? (
+              <ForecastPage plan={draft} />
             ) : page === 'upgrades' ? (
               <Upgrades />
             ) : (
-              <Result id={page} onEdit={(plan) => { setDraft(plan); location.hash = 'new' }} />
+              <Result id={page} onEdit={(plan) => go('new', plan)} />
             )}
           </div>
         </ViewTransition>

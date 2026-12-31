@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // The first browsers with light-dark(). For older ones it is rewritten, which turns the dark parts of a light page light.
   build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'] },
+  worker: { format: 'es' }, // PostgreSQL loads its own files, relative to its module
+  optimizeDeps: { exclude: ['@electric-sql/pglite'] },
   server: {
     proxy: {
       '/api': {

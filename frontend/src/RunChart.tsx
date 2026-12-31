@@ -8,7 +8,7 @@ import { useReplay } from './useReplay.ts'
 const SLOW_MS = 500
 
 /** A finished run. It plays at the speed it happened, then stays. */
-export default function RunChart({ report, playAtOnce = false }: { report: Report; playAtOnce?: boolean }) {
+export default function RunChart({ report, playAtOnce = false, sticker = true }: { report: Report; playAtOnce?: boolean; sticker?: boolean }) {
   const { timeline: points, migration, slowQuery, during } = report
   const width = points.length > 1 ? points[1].at - points[0].at : 100
   const end = Math.max(points.length * width, migration.to, slowQuery?.to ?? 0, ...points.map((p) => p.at + p.worstMs))
@@ -25,7 +25,7 @@ export default function RunChart({ report, playAtOnce = false }: { report: Repor
           {points.map((p, i) => <rect key={p.at} x={p.at} y={i + 0.14} width={Math.max(p.worstMs, end / 220)} height={0.72} />)}
         </svg>
       )}
-      {now === null && <VerdictSticker verdict={report.verdict} className="max-sm:size-22 absolute top-3 right-1 rotate-6" />}
+      {now === null && sticker && <VerdictSticker verdict={report.verdict} className="max-sm:size-22 absolute top-3 right-1 rotate-6" />}
     </Chart>
   )
 }

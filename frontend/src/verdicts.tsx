@@ -19,6 +19,12 @@ export const VerdictTitle = ({ verdict }: { verdict: Verdict }) => (
   </>
 )
 
+export const Icon = ({ name }: { name: 'bad' | 'good' }) => (
+  <svg viewBox="0 0 20 20" aria-hidden className="size-4 shrink-0 fill-none stroke-current stroke-3" strokeLinecap="round">
+    <path d={name === 'bad' ? CROSS : TICK} />
+  </svg>
+)
+
 export function Badge({ status, verdict }: { status: Status; verdict: Verdict | null }) {
   if (!verdict)
     return (
