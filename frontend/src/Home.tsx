@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { newest, recorded, recordings } from './api.ts'
+import { upgrades, wentBadly } from './findings.ts'
 import { ago, count, duration } from './format.ts'
 import RunChart from './RunChart.tsx'
 import { Sql } from './Sql.tsx'
@@ -67,6 +68,18 @@ export default function Home() {
               </li>
             ))}
           </ol>
+        </section>
+        <section className="mb-16 grid items-center gap-x-14 gap-y-6 border-y border-rule py-12 md:grid-cols-[auto_1fr]">
+          <p className="text-7xl font-bold tracking-tight text-bad tabular-nums sm:text-8xl">
+            {wentBadly.length}<span className="ml-3 text-3xl text-muted">of {upgrades.length}</span>
+          </p>
+          <div>
+            <h2 className="text-3xl font-bold">It happens in real projects</h2>
+            <p className="mt-3 max-w-[60ch] text-lg text-pretty text-muted">
+              Umami and Mattermost are open-source tools that people run on their own servers. Rehearsed with their own SQL, {wentBadly.length} of {upgrades.length} upgrades made people wait or broke the version that was still running.
+            </p>
+            <a href="#upgrades" className="button-quiet mt-5">See all {upgrades.length}</a>
+          </div>
         </section>
         <Past />
       </div>

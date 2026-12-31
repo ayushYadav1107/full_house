@@ -29,7 +29,8 @@ The second change did not go through, so it has to be tried again later, but no 
 I rehearsed 15 upgrades of [Umami](https://github.com/umami-software/umami) and
 [Mattermost](https://github.com/mattermost/mattermost) with their own SQL. 9 of them made people wait or broke the version
 that was still running. The slowest one, Umami 2.18, locked its largest table for 70 seconds, and for 113 seconds when I
-repeated it. **[See what was found](findings/README.md)**, including where my own safer version still falls short.
+repeated it. **[See all 15 as charts](https://ayushyadav1107.github.io/migration_rehearsal/#upgrades)** or [read what was found](findings/README.md), including where my
+own safer version still falls short.
 
 ## Run it
 
@@ -193,6 +194,9 @@ The website is the same frontend without a server (`npm run build:demo`). It sho
 AI's first answer, good or bad, saved in `frontend/src/recordings.json`. To record them again, start the backend and Ollama,
 then run `npm run record` in `frontend`. There is no public server on purpose: it runs any SQL it is given.
 
+The page about real upgrades is made from the reports in `findings`. After changing them, run `npm run findings` in
+`frontend`. A test fails if the two differ.
+
 ## Limits
 
 - Results come from your machine and the data you describe, not your production server. Use them to compare changes and
@@ -211,4 +215,4 @@ then run `npm run record` in `frontend`. There is no public server on purpose: i
 - [x] 3. Run on GitHub pull requests and comment with the result
 - [x] 4. Test changes from real open-source projects and [publish what was found](findings/README.md)
 - [x] 5. [Put it online](https://ayushyadav1107.github.io/migration_rehearsal/), as recordings of real runs
-- [ ] 6. Show the upgrades of real projects there too
+- [x] 6. [Show the upgrades of real projects](https://ayushyadav1107.github.io/migration_rehearsal/#upgrades) there too

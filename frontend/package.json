@@ -10,7 +10,8 @@
     "lint": "oxlint --deny-warnings",
     "test": "node --test src/*.test.ts",
     "preview": "vite preview",
-    "record": "node scripts/record.mjs"
+    "record": "node scripts/record.mjs",
+    "findings": "node scripts/findings.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Report, Span } from './api.ts'
 import { count, duration, ticks } from './format.ts'
+import { useReplay } from './useReplay.ts'
 
 const SLOW_MS = 500
 
@@ -93,7 +94,7 @@ export default function RunChart({ report, playAtOnce = false }: { report: Repor
   )
 }
 
-const Key = ({ className, children }: { className: string; children: string }) => (
+export const Key = ({ className, children }: { className: string; children: string }) => (
   <span className="flex items-center gap-2 text-ink">
     <span className={`h-1 w-5 ${className}`} aria-hidden />
     {children}
@@ -108,22 +109,4 @@ function Lane({ span, x, now, text, className }: { span: Span; x: (ms: number) =
       <div className={`mt-1 h-1.5 min-w-1 rounded-full ${className}`} style={{ marginLeft: x(span.from), width: x(to - span.from) }} />
     </div>
   )
-}
-
-/** The current moment of a replay in milliseconds, or null when nothing is playing. */
-function useReplay(end: number, playAtOnce: boolean): [number | null, () => void] {
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-  const [run, setRun] = useState(playAtOnce && !calm() ? 1 : 0)
-  const [now, setNow] = useState<number | null>(run ? 0 : null)
-  useEffect(() => {
-    if (!run) return
-    const start = performance.now()
-    let frame = requestAnimationFrame(function step(time) {
-      const passed = Math.max(0, time - start)
-      setNow(passed < end ? passed : null)
-      if (passed < end) frame = requestAnimationFrame(step)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [run, end])
-  return [now, () => setRun(run + 1)]
 }
