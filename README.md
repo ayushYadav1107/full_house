@@ -2,7 +2,9 @@
 
 Stops database changes from taking websites down.
 
-![The home page replaying a real rehearsal: 722 requests stuck behind one line of SQL](docs/home.jpg)
+**[Watch it online](https://ayushyadav1107.github.io/migration_rehearsal/)**: recordings of real runs, nothing to install.
+
+[![The home page replaying a real rehearsal: 722 requests stuck behind one line of SQL](frontend/public/preview.png)](https://ayushyadav1107.github.io/migration_rehearsal/)
 
 A database change can pass every test and still cause an outage, because test databases are tiny and nobody is using
 them. This tool runs your change on a throwaway PostgreSQL full of rows while requests keep arriving, then shows how
@@ -17,8 +19,8 @@ Measured with the first example in the app (1,000,000 rows, 200 requests a secon
 
 | Change | Requests that waited half a second or longer | Longest wait |
 | --- | --- | --- |
-| Add a column while a 4-second report is running | 722 of 1,218 | 4.0 s |
-| The same, giving up after 0.2 seconds with `lock_timeout` | 0 of 450 | 0.2 s |
+| Add a column while a 4-second report is running | 722 of 1,214 | 4.0 s |
+| The same, giving up after 0.2 seconds with `lock_timeout` | 0 of 453 | 0.2 s |
 
 The second change did not go through, so it has to be tried again later, but no user noticed.
 
@@ -187,8 +189,9 @@ Choices worth knowing about:
 - **A crash loses nothing.** Interrupted rehearsals run again when the server restarts, but only once, in case the
   rehearsal itself caused the crash.
 
-The home page replays two real runs, saved in `frontend/src/recordings.json`. To record them again, start the backend and
-run `npm run record` in `frontend`.
+The website is the same frontend without a server (`npm run build:demo`). It shows one real run of every example and the
+AI's first answer, good or bad, saved in `frontend/src/recordings.json`. To record them again, start the backend and Ollama,
+then run `npm run record` in `frontend`. There is no public server on purpose: it runs any SQL it is given.
 
 ## Limits
 
@@ -207,4 +210,5 @@ run `npm run record` in `frontend`.
 - [x] 2. Suggest a safer version with AI, and rehearse that too, to prove it is better
 - [x] 3. Run on GitHub pull requests and comment with the result
 - [x] 4. Test changes from real open-source projects and [publish what was found](findings/README.md)
-- [ ] 5. Put it online
+- [x] 5. [Put it online](https://ayushyadav1107.github.io/migration_rehearsal/), as recordings of real runs
+- [ ] 6. Show the upgrades of real projects there too
