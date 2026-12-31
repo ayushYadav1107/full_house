@@ -25,17 +25,22 @@ export default function LiveStage({ rehearsal: { id, plan, phase: saved, saferFo
           </span>
         </p>
       </div>
-      <div className="mt-2 mb-7 flex gap-1.5" aria-hidden>
-        {phases.map((key, i) => (
-          <span key={key} className="h-1 flex-1 overflow-hidden rounded-full bg-rule">
-            <span className={`block h-full bg-flow transition-[width] duration-500 ${i < step ? 'w-full' : 'w-0'} ${i === step - 1 ? 'motion-safe:animate-pulse' : ''}`} />
-          </span>
-        ))}
-      </div>
+      <Steps done={step} of={phases.length} />
       <LiveChart live={live} plan={plan} />
     </section>
   )
 }
+
+/** The last one that is done is still going on. */
+export const Steps = ({ done, of }: { done: number; of: number }) => (
+  <div className="mt-2 mb-7 flex gap-1.5" aria-hidden>
+    {Array.from({ length: of }, (_, i) => (
+      <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-rule">
+        <span className={`block h-full bg-flow transition-[width] duration-500 ${i < done ? 'w-full' : 'w-0'} ${i === done - 1 ? 'motion-safe:animate-pulse' : ''}`} />
+      </span>
+    ))}
+  </div>
+)
 
 function sentence(phase: Phase | null, live: Live | null, crowd: boolean, { rows, requestsPerSecond }: Plan) {
   switch (phase) {

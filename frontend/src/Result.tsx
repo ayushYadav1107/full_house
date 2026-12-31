@@ -77,20 +77,24 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
         </>
       )}
 
-      <section className="mt-14">
-        <h2>What was rehearsed</h2>
-        <p className="mt-2 text-muted">
-          {count(plan.rows)} rows, {count(plan.requestsPerSecond)} requests a second, {plan.inTransaction ? 'in one transaction' : 'without a transaction'}
-          {plan.slowQuery.trim() && `, with a slow query open for ${plan.slowSeconds} s`}.
-        </p>
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <Code title="The change" text={plan.migration} />
-          <Code title="Normal requests" text={plan.requests} />
-        </div>
-      </section>
+      <Setup plan={plan} title="What was rehearsed" />
     </article>
   )
 }
+
+export const Setup = ({ plan, title }: { plan: Plan; title: string }) => (
+  <section className="mt-14">
+    <h2>{title}</h2>
+    <p className="mt-2 text-muted">
+      {count(plan.rows)} rows, {count(plan.requestsPerSecond)} requests a second, {plan.inTransaction ? 'in one transaction' : 'without a transaction'}
+      {plan.slowQuery.trim() && `, with a slow query open for ${plan.slowSeconds} s`}.
+    </p>
+    <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <Code title="The change" text={plan.migration} />
+      <Code title="Normal requests" text={plan.requests} />
+    </div>
+  </section>
+)
 
 /** With a heading id it heads a section of a page, about a suggestion. Without one it heads the page. */
 export function Working({ rehearsal: { status, phase, saferFor }, heading }: { rehearsal: Rehearsal; heading?: string }) {
@@ -122,7 +126,8 @@ export function Code({ title, text, note, copy = false }: { title: string; text:
   )
 }
 
-function Details({ report }: { report: Report }) {
+/** @param rows were locked by a forecast change. A rehearsal does not see those. */
+export function Details({ report, rows }: { report: Report; rows?: { table: string; ms: number } | null }) {
   const row = (label: string, value: (stats: Stats) => string) => (
     <tr className="border-t border-rule">
       <th scope="row" className="py-2.5 pr-4 text-left font-normal">{label}</th>
@@ -163,8 +168,12 @@ function Details({ report }: { report: Report }) {
               <Fact key={lock.table + lock.mode} value={duration(lock.heldMs)}
                 label={<>Held a lock on <code className="font-mono text-sm">{lock.table}</code> <span className="block text-sm text-muted">{lock.mode}: nobody else could {lock.blocksReads ? 'read or write' : 'write'}</span></>} />
             ))}
+            {rows && (
+              <Fact value={duration(rows.ms)}
+                label={<>Kept rows of <code className="font-mono text-sm">{rows.table}</code> locked <span className="block text-sm text-muted">The ones it touched: nobody else could change them</span></>} />
+            )}
           </ul>
-          {report.locks.length === 0 && <p className="mt-3 text-sm text-muted">It held no lock that stopped others for long enough to be seen.</p>}
+          {report.locks.length === 0 && !rows && <p className="mt-3 text-sm text-muted">It held no lock that stopped others for long enough to be seen.</p>}
         </section>
       </div>
       <details className="mt-10">

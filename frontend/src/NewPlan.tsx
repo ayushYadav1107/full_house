@@ -6,7 +6,7 @@ import { day } from './format.ts'
 import { Thumbnail } from './RunChart.tsx'
 import { SqlEditor } from './Sql.tsx'
 
-export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: (id: string) => void }) {
+export default function NewPlan({ initial, onAdded, onForecast }: { initial: Plan; onAdded: (id: string) => void; onForecast: (plan: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   const queries = useQueryClient()
   const save = useMutation({
@@ -17,7 +17,8 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
     },
   })
   const recording = recorded ? recordingOf(plan) : undefined
-  const set = (change: Partial<Plan>) => setPlan({ ...plan, ...change })
+  const named = !examples.some((example) => example.name === plan.name)
+  const set = (change: Partial<Plan>) => setPlan({ ...plan, ...(!named && { name: 'My own change' }), ...change })
   const number = (key: 'rows' | 'requestsPerSecond' | 'slowSeconds', label: string, min: number, max: number) => (
     <label className="block text-sm font-semibold">
       {label}
@@ -30,7 +31,7 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
     <div className="page py-10 sm:py-14">
       <h1 className="sm:text-5xl">What do you want to change?</h1>
       <fieldset className="mt-8">
-        <legend className="text-sm text-muted">{recorded ? 'Pick an example to see what happened' : 'Start from an example, or write your own below. The pictures show how each one went on one laptop.'}</legend>
+        <legend className="text-sm text-muted">Start from an example, or write your own below. The pictures show how each one went on one laptop.</legend>
         <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {examples.map((example) => {
             const run = recordingOf(example)
@@ -44,14 +45,15 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
           })}
         </div>
       </fieldset>
-      {recording && <button type="button" className="button-main mt-6 lg:hidden" onClick={() => onAdded(recording.id)}>Watch the recorded run</button>}
+      {recording && <button type="button" className="button-main mt-6 lg:hidden" onClick={() => onAdded(recording.id)}>Watch the real run</button>}
 
       <form
         className="mt-10 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]"
         onSubmit={(event) => {
           event.preventDefault()
           if (recording) onAdded(recording.id)
-          else if (!recorded) save.mutate(plan)
+          else if (recorded) onForecast(plan)
+          else save.mutate(plan)
         }}
       >
         <div className="space-y-6">
@@ -65,7 +67,10 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
             Name
             <input required maxLength={100} className="field text-base" value={plan.name} onChange={(e) => set({ name: e.target.value })} />
           </label>
-          {number('rows', 'Rows', 1, 5_000_000)}
+          <div>
+            {number('rows', 'Rows', 1, recorded ? 1_000_000 : 5_000_000) /* more does not fit in a browser */}
+            {recorded && !recording && <p className="mt-1.5 text-sm text-muted">A million can take almost 1 GB of memory. Use fewer on a phone.</p>}
+          </div>
           {number('requestsPerSecond', 'Requests per second', 10, 1000)}
           {number('slowSeconds', 'Seconds the slow query stays open', 0, 30)}
           <label className="flex items-start gap-2.5 text-sm">
@@ -73,16 +78,17 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
             <span><span className="font-semibold">Run in one transaction</span><br /><span className="text-muted">Turn off for CREATE INDEX CONCURRENTLY.</span></span>
           </label>
           {save.error && <p role="alert" className="font-medium text-bad">{save.error.message}</p>}
-          <button className="button-main w-full" disabled={save.isPending || (recorded && !recording)}>
-            {recorded ? 'Watch the recorded run' : save.isPending ? 'Sending…' : 'Rehearse this change'}
+          <button className="button-main w-full" disabled={save.isPending}>
+            {recording ? 'Watch the real run' : recorded ? 'Forecast this change' : save.isPending ? 'Sending…' : 'Rehearse this change'}
           </button>
+          {recording && <button type="button" className="button-quiet w-full" onClick={() => onForecast(plan)}>Forecast it instead</button>}
           <p className="text-sm text-muted" aria-live="polite">
             {!recorded ? (
               'Runs in a new database that is deleted afterwards. Your own is never touched.'
             ) : recording ? (
-              `Recorded ${day(recording.createdAt)} with exactly these settings.`
+              `Recorded ${day(recording.createdAt)} with exactly these settings. Change anything, and you get a forecast.`
             ) : (
-              <>You changed this example, and there is no recording of that. <a href={`${SOURCE}#run-it`} className="text-ink underline underline-offset-4">Run it on your computer</a> to find out.</>
+              <>Runs in a PostgreSQL inside this tab. Nothing you type is sent anywhere. To measure instead of forecast, <a href={`${SOURCE}#run-it`} className="text-ink underline underline-offset-4">run it on your computer</a>.</>
             )}
           </p>
         </div>

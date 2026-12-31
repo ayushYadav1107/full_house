@@ -30,7 +30,7 @@ export default function Home() {
                 Migration Rehearsal runs your database change on a throwaway PostgreSQL while requests keep arriving, so you find out before your users do.
               </p>
               <div className="mt-5 flex items-center justify-between gap-6">
-                <a href="#new" className="button-main">{recorded ? 'Try an example' : 'Rehearse a change'}</a>
+                <a href="#new" className="button-main">{recorded ? 'Try your own SQL' : 'Rehearse a change'}</a>
                 <Sticker name="ticket" turn={-8} floats className="-my-6 mr-4 shrink-0" />
               </div>
             </div>
