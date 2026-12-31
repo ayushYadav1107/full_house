@@ -7,5 +7,13 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // The first browsers with light-dark(). For older ones it is rewritten, which turns the dark parts of a light page light.
   build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'] },
-  server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8080',
+        // If the server crashes, hang up on the browser too. Otherwise it keeps waiting for a rehearsal that is gone.
+        configure: (proxy) => proxy.on('proxyRes', (answer, _, response) => answer.on('close', () => answer.complete || response.destroy())),
+      },
+    },
+  },
 })

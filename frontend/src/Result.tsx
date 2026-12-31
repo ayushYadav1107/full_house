@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState, ViewTransition } from 'react'
-import { one, recorded, recordingById, type Phase, type Plan, type Rehearsal, type Report, type Stats } from './api.ts'
+import { one, recorded, recordingById, type Plan, type Rehearsal, type Report, type Stats } from './api.ts'
 import { ago, count, day, duration } from './format.ts'
+import LiveStage from './LiveStage.tsx'
 import RunChart from './RunChart.tsx'
 import Safer from './Safer.tsx'
 import { Sql } from './Sql.tsx'
@@ -15,7 +16,8 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
     queryKey: ['rehearsal', id],
     queryFn: () => one(id),
     initialData: () => (recorded ? recordingById(id) : undefined),
-    refetchInterval: ({ state }) => (working(state.data) || working(state.data?.suggestion) ? 700 : false),
+    // While one runs, the live stream tells when it is done. This is for when that does not work.
+    refetchInterval: ({ state }) => ([state.data, state.data?.suggestion].some((run) => run?.status === 'QUEUED') ? 700 : working(state.data) || working(state.data?.suggestion) ? 3000 : false),
   })
   const name = data?.plan.name
   useEffect(() => {
@@ -24,9 +26,6 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
       document.title = 'Migration Rehearsal'
     }
   }, [name])
-  // Someone who watched it run sees it play. Someone who opens an old result sees it finished.
-  const [watched, setWatched] = useState(false)
-  if (data && !data.report && !watched) setWatched(true)
 
   if (!data)
     return (
@@ -57,15 +56,16 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
             <p className="mt-5 max-w-[68ch] text-lg text-pretty">{data.error}</p>
           </>
         ) : (
-          <Progress rehearsal={data} />
+          <Working rehearsal={data} />
         )}
       </div>
+      {status === 'RUNNING' && <LiveStage rehearsal={data} />}
       <button type="button" className="button-quiet mt-6" onClick={() => onEdit(plan)}>{recorded ? 'See how it was set up' : 'Edit and run again'}</button>
 
       {report && (
         <>
           <section aria-label="What happened" className="scheme-dark -mx-5 mt-10 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
-            <RunChart report={report} playAtOnce={watched || recorded} />
+            <RunChart report={report} playAtOnce={recorded} />
           </section>
           {!data.saferFor && report.verdict !== 'SAFE' && (
             <>
@@ -92,45 +92,14 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   )
 }
 
-const SUGGESTING: [Phase, string] = ['SUGGESTING', 'Ask the AI for another way, which can take a few minutes']
-const PHASES: [Phase, string][] = [
-  ['STARTING', 'Start an empty PostgreSQL'],
-  ['FILLING', 'Create your tables and fill them'],
-  ['WARMING_UP', 'Send requests to see their normal speed'],
-  ['CHANGING', 'Run your change while requests keep arriving'],
-  ['SETTLING', 'Wait for things to go back to normal'],
-  ['CHECKING', 'Run it once more without requests, to check the data'],
-]
-
-/** With a heading id it is a section of a page, about a suggestion. Without one it is the page. */
-export function Progress({ rehearsal: { status, phase, saferFor }, heading }: { rehearsal: Rehearsal; heading?: string }) {
-  const title = (text: string) => (heading ? <h2 id={heading} className="text-3xl font-bold">{text}</h2> : <h1 className="sm:text-5xl">{text}</h1>)
-  if (status === 'QUEUED')
-    return (
-      <>
-        {title('Waiting for its turn')}
-        <p className="mt-5 text-lg">Rehearsals run one at a time, so they do not slow each other down.</p>
-      </>
-    )
-  const phases = saferFor ? [SUGGESTING, ...PHASES] : PHASES
-  const current = phases.findIndex(([key]) => key === phase)
+/** With a heading id it heads a section of a page, about a suggestion. Without one it heads the page. */
+export function Working({ rehearsal: { status, phase, saferFor }, heading }: { rehearsal: Rehearsal; heading?: string }) {
+  const queued = status === 'QUEUED'
+  const text = queued ? 'Waiting for its turn' : !saferFor ? 'Rehearsing your change' : phase === 'SUGGESTING' ? 'Writing a safer version' : 'Rehearsing the safer version'
   return (
     <>
-      {title(!saferFor ? 'Rehearsing your change' : phase === 'SUGGESTING' ? 'Writing a safer version' : 'Rehearsing the safer version')}
-      <ol className="mt-7 space-y-3 text-lg">
-        {phases.map(([key, text], i) => (
-          <li key={key} aria-current={i === current ? 'step' : undefined}
-            className={`flex items-center gap-3.5 ${i === current ? 'font-semibold' : i > current ? 'text-muted' : ''}`}>
-            {i === current ? (
-              <Sticker name="request" floats size="size-11" className="-mx-4 -my-3 shrink-0" />
-            ) : (
-              <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 ${i < current ? 'border-flow bg-flow' : 'border-edge'}`} />
-            )}
-            {text}
-            {i < current && <span className="sr-only">, done</span>}
-          </li>
-        ))}
-      </ol>
+      {heading ? <h2 id={heading} className="text-3xl font-bold">{text}</h2> : <h1 className="sm:text-5xl">{text}</h1>}
+      {queued && <p className="mt-5 text-lg">Rehearsals run one at a time, so they do not slow each other down.</p>}
     </>
   )
 }

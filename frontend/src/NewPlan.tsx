@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { add, recorded, recordingOf, SOURCE, type Plan } from './api.ts'
 import { examples } from './examples.ts'
 import { day } from './format.ts'
+import { Thumbnail } from './RunChart.tsx'
 import { SqlEditor } from './Sql.tsx'
 
 export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: (id: string) => void }) {
@@ -29,14 +30,18 @@ export default function NewPlan({ initial, onAdded }: { initial: Plan; onAdded: 
     <div className="page py-10 sm:py-14">
       <h1 className="sm:text-5xl">What do you want to change?</h1>
       <fieldset className="mt-8">
-        <legend className="text-sm text-muted">{recorded ? 'Pick an example to see what happened' : 'Start from an example, or write your own below'}</legend>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {examples.map((example) => (
-            <button key={example.name} type="button" aria-pressed={example.name === plan.name} onClick={() => setPlan(example)}
-              className="button-quiet aria-pressed:border-action aria-pressed:bg-action aria-pressed:text-on-action">
-              {example.name}
-            </button>
-          ))}
+        <legend className="text-sm text-muted">{recorded ? 'Pick an example to see what happened' : 'Start from an example, or write your own below. The pictures show how each one went on one laptop.'}</legend>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          {examples.map((example) => {
+            const run = recordingOf(example)
+            return (
+              <button key={example.name} type="button" aria-pressed={example.name === plan.name} onClick={() => setPlan(example)}
+                className="group flex flex-col overflow-hidden rounded-xl border border-rule bg-raised text-left transition-[translate,border-color] duration-200 hover:-translate-y-1 hover:border-edge aria-pressed:border-action aria-pressed:outline-2 aria-pressed:-outline-offset-1 aria-pressed:outline-action motion-reduce:transform-none">
+                <span className="scheme-dark block h-20 w-full bg-paper p-3">{run?.report && <Thumbnail report={run.report} />}</span>
+                <span className="px-3 py-2.5 text-sm leading-snug font-semibold text-pretty">{example.name}</span>
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       {recording && <button type="button" className="button-main mt-6 lg:hidden" onClick={() => onAdded(recording.id)}>Watch the recorded run</button>}
