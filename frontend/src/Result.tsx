@@ -126,8 +126,7 @@ export function Code({ title, text, note, copy = false }: { title: string; text:
   )
 }
 
-/** @param rows were locked by a forecast change. A rehearsal does not see those. */
-export function Details({ report, rows }: { report: Report; rows?: { table: string; ms: number } | null }) {
+export function Details({ report }: { report: Report }) {
   const row = (label: string, value: (stats: Stats) => string) => (
     <tr className="border-t border-rule">
       <th scope="row" className="py-2.5 pr-4 text-left font-normal">{label}</th>
@@ -166,14 +165,12 @@ export function Details({ report, rows }: { report: Report; rows?: { table: stri
             {report.waitedForLockMs > 0 && <Fact value={duration(report.waitedForLockMs)} label="Spent waiting for others to finish" />}
             {report.locks.map((lock) => (
               <Fact key={lock.table + lock.mode} value={duration(lock.heldMs)}
-                label={<>Held a lock on <code className="font-mono text-sm">{lock.table}</code> <span className="block text-sm text-muted">{lock.mode}: nobody else could {lock.blocksReads ? 'read or write' : 'write'}</span></>} />
+                label={lock.mode === 'ROWS'
+                  ? <>Kept rows of <code className="font-mono text-sm">{lock.table}</code> locked <span className="block text-sm text-muted">The ones it touched: nobody else could change them</span></>
+                  : <>Held a lock on <code className="font-mono text-sm">{lock.table}</code> <span className="block text-sm text-muted">{lock.mode}: nobody else could {lock.blocksReads ? 'read or write' : 'write'}</span></>} />
             ))}
-            {rows && (
-              <Fact value={duration(rows.ms)}
-                label={<>Kept rows of <code className="font-mono text-sm">{rows.table}</code> locked <span className="block text-sm text-muted">The ones it touched: nobody else could change them</span></>} />
-            )}
           </ul>
-          {report.locks.length === 0 && !rows && <p className="mt-3 text-sm text-muted">It held no lock that stopped others for long enough to be seen.</p>}
+          {report.locks.length === 0 && <p className="mt-3 text-sm text-muted">It held no lock that stopped others for long enough to be seen.</p>}
         </section>
       </div>
       <details className="mt-10">

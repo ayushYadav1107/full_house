@@ -88,6 +88,7 @@ test('whoever wants to change an updated row has to wait, readers do not', async
   assert.deepEqual(update.waitsFor, { what: 'rows', table: 'orders' })
   assert.ok(update.slow > 0 && update.slow < 20, `${update.slow}`) // a tenth of the writers from the first half second
   assert.match(report.summary, /rows it touches in orders locked for up to 1.0 s/)
+  assert.deepEqual(report.locks, [{ table: 'orders', mode: 'ROWS', blocksReads: false, heldMs: 1000 }])
 })
 
 test('says so when a faster or slower server would change the answer', () => {

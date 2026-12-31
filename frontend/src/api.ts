@@ -26,6 +26,7 @@ export type Report = {
   waitedForLockMs: number
   mostBlocked: number
   steps: { sql: string; ms: number }[]
+  /** The mode is ROWS if only the rows were locked that the change has changed. */
   locks: { table: string; mode: string; blocksReads: boolean; heldMs: number }[]
   before: Stats
   during: Stats

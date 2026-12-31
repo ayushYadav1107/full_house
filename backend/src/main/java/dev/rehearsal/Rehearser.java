@@ -281,8 +281,8 @@ class Rehearser {
 		else if (verdict == Verdict.SAFE || error != null) {
 			parts.add("No request waited half a second. The longest took %s.".formatted(seconds(during.worstMs())));
 			if (!locks.isEmpty()) {
-				parts.add("The change did hold a lock on %s for %s. That can take longer on a bigger table, so try your real size."
-					.formatted(locks.getFirst().table(), seconds(locks.getFirst().heldMs())));
+				parts.add("The change did hold a lock on %s%s for %s. That can take longer on a bigger table, so try your real size."
+					.formatted(locks.getFirst().onlyRows() ? "rows of " : "", locks.getFirst().table(), seconds(locks.getFirst().heldMs())));
 			}
 		}
 		if (during.slow() > 0 && waitedMs >= Traffic.SLOW_MS) {
@@ -291,8 +291,11 @@ class Rehearser {
 		}
 		if (during.slow() > 0 && !locks.isEmpty() && locks.getFirst().heldMs() >= Traffic.SLOW_MS) {
 			Lock lock = locks.getFirst();
-			parts.add("The change held a lock on %s for %s, and nobody could %s the table in that time.".formatted(lock.table(),
-					seconds(lock.heldMs()), lock.blocksReads() ? "read or write" : "write to"));
+			parts.add(lock.onlyRows()
+					? "The change kept rows of %s locked for %s, and nobody else could change those in that time.".formatted(lock.table(),
+							seconds(lock.heldMs()))
+					: "The change held a lock on %s for %s, and nobody could %s the table in that time.".formatted(lock.table(),
+							seconds(lock.heldMs()), lock.blocksReads() ? "read or write" : "write to"));
 		}
 		if (verdict == Verdict.SLOWS) {
 			parts.add("No lock was involved: the change was keeping the database busy.");

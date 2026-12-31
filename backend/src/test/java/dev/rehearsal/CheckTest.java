@@ -130,18 +130,25 @@ class CheckTest {
 		String longLock = "The change itself takes too long";
 		String queue = "Do not let the change wait in line";
 		String busy = "keeping the disk or the processor busy";
+		String rows = "Change the rows in small steps";
 		assertThat(comment(Verdict.BREAKS, 700, 1000, 70_000)).contains("block your users and break your app", "- The app that is running now", "- " + longLock)
 			.doesNotContain(queue);
 		assertThat(comment(Verdict.BREAKS, 0, 0, 5)).contains("would break your app", "**What to do:** The app that is running now").doesNotContain(longLock);
 		assertThat(comment(Verdict.BLOCKS, 700, 4100, 5)).contains(queue).doesNotContain(longLock);
 		assertThat(comment(Verdict.SLOWS, 700, 0, 228)).contains(busy).doesNotContain(longLock, queue);
+		assertThat(comment(Verdict.BLOCKS, 700, 0, Lock.ROWS, 2300)).contains(rows).doesNotContain(longLock, queue, busy);
+		assertThat(comment(Verdict.BLOCKS, 700, 0, Lock.ROWS, 40)).contains(busy).doesNotContain(rows);
 		assertThat(comment(Verdict.SAFE, 0, 100, 5)).doesNotContain("What to do");
 	}
 
 	private static String comment(Verdict verdict, int slow, long waitedMs, long heldMs) {
+		return comment(verdict, slow, waitedMs, "ACCESS EXCLUSIVE", heldMs);
+	}
+
+	private static String comment(Verdict verdict, int slow, long waitedMs, String mode, long heldMs) {
 		Stats stats = new Stats(1000, slow, 0, 1, 1);
 		return Comment.result(List.of("V2.sql"), new Plan("p", "s", "m", "r", "", 0, 1000, 100, false),
-				new Report(verdict, "", null, null, 1, waitedMs, 1, List.of(), List.of(new Lock("orders", "ACCESS EXCLUSIVE", true, heldMs)),
+				new Report(verdict, "", null, null, 1, waitedMs, 1, List.of(), List.of(new Lock("orders", mode, !mode.equals(Lock.ROWS), heldMs)),
 						stats, stats, List.of(new Point(0, 1, 0, 0, 1, 0)), new Span(0, 1), null, null, null));
 	}
 

@@ -17,9 +17,9 @@ class LockWatcher {
 
 	private static final long EVERY_MS = 25;
 
-	/** The lock modes that stop ordinary reads or writes. */
+	/** The lock modes that stop ordinary reads or writes, and our own name for locked rows. */
 	private static final Map<String, String> MODES = Map.of("AccessExclusiveLock", "ACCESS EXCLUSIVE", "ExclusiveLock",
-			"EXCLUSIVE", "ShareRowExclusiveLock", "SHARE ROW EXCLUSIVE", "ShareLock", "SHARE");
+			"EXCLUSIVE", "ShareRowExclusiveLock", "SHARE ROW EXCLUSIVE", "ShareLock", "SHARE", "Rows", Lock.ROWS);
 
 	private record Key(String table, String mode) {
 	}
@@ -40,14 +40,24 @@ class LockWatcher {
 		try (PreparedStatement sessions = connection.prepareStatement("""
 				select coalesce(bool_or(pid = ?), false), count(*) filter (where pid not in (?, ?))
 				from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'""");
+				// PostgreSQL does not list which rows are locked. But whoever needs one waits for the change's transaction, and
+				// holds a "tuple" lock that tells the table.
 				PreparedStatement locks = connection.prepareStatement("""
-						select distinct c.relname, l.mode from pg_locks l
+						with l as materialized (select * from pg_locks)
+						select distinct c.relname, l.mode, 0 from l
 						join pg_class c on c.oid = l.relation join pg_namespace n on n.oid = c.relnamespace
-						where l.pid = ? and l.granted and c.relkind in ('r', 'p', 'm') and n.nspname !~ '^pg_'""")) {
+						where l.pid = ? and l.granted and l.locktype = 'relation' and c.relkind in ('r', 'p', 'm') and n.nspname !~ '^pg_'
+						union all
+						select c.relname, 'Rows', extract(epoch from clock_timestamp() - min(waiter.waitstart)) * 1000 from l change
+						join l waiter on waiter.transactionid = change.transactionid and not waiter.granted
+						join l needed on needed.pid = waiter.pid and needed.locktype = 'tuple' and needed.granted
+						join pg_class c on c.oid = needed.relation
+						where change.pid = ? and change.granted and waiter.waitstart is not null group by c.relname""")) {
 			sessions.setInt(1, migrationPid);
 			sessions.setInt(2, migrationPid);
 			sessions.setInt(3, slowQueryPid);
 			locks.setInt(1, migrationPid);
+			locks.setInt(2, migrationPid);
 			long last = System.nanoTime();
 			Moment.Lock told = Moment.Lock.NONE;
 			while (!stopped) {
@@ -65,8 +75,13 @@ class LockWatcher {
 				}
 				try (ResultSet row = locks.executeQuery()) {
 					while (row.next()) {
-						if (MODES.containsKey(row.getString(2))) {
-							held.merge(new Key(row.getString(1), row.getString(2)), elapsed, Double::sum);
+						Key key = new Key(row.getString(1), row.getString(2));
+						if (key.mode.equals("Rows")) {
+							held.merge(key, row.getDouble(3), Math::max);
+							state = state == Moment.Lock.NONE ? Moment.Lock.HOLDING_ROWS : state;
+						}
+						else if (MODES.containsKey(key.mode)) {
+							held.merge(key, elapsed, Double::sum);
 							state = Moment.Lock.HOLDING;
 						}
 					}

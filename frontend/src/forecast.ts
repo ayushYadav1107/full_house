@@ -37,8 +37,6 @@ export type Outcome = Stats & { sql: string; error: string | null; /** What it w
 export type Forecast = {
   report: Report
   requests: Outcome[]
-  /** The rows that stay locked the longest after the change has touched them, if any. */
-  rows: { table: string; ms: number } | null
   /** What a server twice as fast, and one half as fast, would show. */
   faster: Report
   slower: Report
@@ -297,17 +295,16 @@ const CONNECTIONS = 20
 
 /** What a rehearsal would show, in the same form. */
 export function forecast(facts: Facts, plan: Plan): Forecast {
-  const [{ report, requests, rows }, { report: faster }, { report: slower }] = [1, 0.5, 2].map((slowness) => play(facts, plan, slowness))
-  return { report, requests, rows, faster, slower, sure: faster.verdict === report.verdict && slower.verdict === report.verdict }
+  const [{ report, requests }, { report: faster }, { report: slower }] = [1, 0.5, 2].map((slowness) => play(facts, plan, slowness))
+  return { report, requests, faster, slower, sure: faster.verdict === report.verdict && slower.verdict === report.verdict }
 }
 
-function play({ requests, slowQuery, steps, transactions, error: failure, retriesAfter }: Facts, plan: Plan, slowness: number): Pick<Forecast, 'report' | 'requests' | 'rows'> {
+function play({ requests, slowQuery, steps, transactions, error: failure, retriesAfter }: Facts, plan: Plan, slowness: number): Pick<Forecast, 'report' | 'requests'> {
   const slow = slowQuery && { ...slowQuery, to: BEFORE_MS + plan.slowSeconds * 1000 + (slowQuery.ms - plan.slowSeconds * 1000) * slowness }
   /** When a lock is held or waited for. Both keep others out, because PostgreSQL serves everyone in the order they came. */
   const closed: { from: number; to: number; lock: Lock; rows?: Rows }[] = []
   const commits: { at: number; errors: (string | null)[] }[] = []
   const held = new Map<string, Report['locks'][number]>()
-  const heldRows = { table: '', ms: 0 }
   let error = failure
   let shift = BEFORE_MS
   let waited = 0
@@ -344,11 +341,11 @@ function play({ requests, slowQuery, steps, transactions, error: failure, retrie
     end = shift + to * slowness
     for (const { lock, from, to, rows } of taken) {
       closed.push({ from, to: Math.max(to, end), lock, rows })
-      if (rows && end - from > heldRows.ms) Object.assign(heldRows, { table: lock.name, ms: end - from })
-      if (to > from || !CONFLICTS[lock.mode].includes(WRITES)) continue
-      const mode = MODES[lock.mode].replace(/Lock$/, '').replace(/(?!^)([A-Z])/g, ' $1').toUpperCase()
+      if (!rows && (to > from || !CONFLICTS[lock.mode].includes(WRITES))) continue
+      const mode = rows ? 'ROWS' : MODES[lock.mode].replace(/Lock$/, '').replace(/(?!^)([A-Z])/g, ' $1').toUpperCase()
       const total = held.get(lock.name + mode) ?? { table: lock.name, mode, blocksReads: lock.mode === EXCLUSIVE, heldMs: 0 }
-      held.set(lock.name + mode, { ...total, heldMs: total.heldMs + Math.round(end - from) })
+      const ms = Math.round(end - from)
+      held.set(lock.name + mode, { ...total, heldMs: rows ? Math.max(total.heldMs, ms) : total.heldMs + ms }) // every step has other rows
     }
     if (errors) commits.push({ at: end, errors })
   }
@@ -386,7 +383,7 @@ function play({ requests, slowQuery, steps, transactions, error: failure, retrie
   const since = done.filter((request) => request.at >= BEFORE_MS)
   const during = stats(since)
   const locks = [...held.values()].sort((a, b) => b.heldMs - a.heldMs || Number(b.blocksReads) - Number(a.blocksReads))
-    .filter((lock, i, all) => !all.slice(0, i).some((stronger) => stronger.table === lock.table)) // a second lock on the same table adds nothing
+    .filter((lock, i, all) => !all.slice(0, i).some((other) => other.table === lock.table && other.mode !== 'ROWS')) // a second lock on the same table adds nothing
   const verdict: Verdict = error ? 'FAILED' : during.failed ? 'BREAKS' : during.slow ? 'BLOCKS' : 'SAFE'
   const requestError = done.find((request) => request.error)?.error ?? null
   const outcomes = requests.map(({ sql }, kind): Outcome => {
@@ -396,7 +393,7 @@ function play({ requests, slowQuery, steps, transactions, error: failure, retrie
   })
   const report: Report = {
     verdict,
-    summary: summary(error, requestError, during, waited, locks, heldRows),
+    summary: summary(error, requestError, during, waited, locks),
     migrationError: error,
     requestError,
     migrationMs: Math.round(end - BEFORE_MS),
@@ -410,18 +407,21 @@ function play({ requests, slowQuery, steps, transactions, error: failure, retrie
     migration: { from: BEFORE_MS, to: Math.round(end) },
     slowQuery: slow && { from: BEFORE_MS, to: Math.round(slow.to) },
   }
-  return { report, requests: outcomes, rows: heldRows.ms ? heldRows : null }
+  return { report, requests: outcomes }
 }
 
-function summary(error: string | null, requestError: string | null, during: Stats, waited: number, [lock]: Report['locks'], rows: { table: string; ms: number }) {
+function summary(error: string | null, requestError: string | null, during: Stats, waited: number, [lock]: Report['locks']) {
   const parts: string[] = []
   if (error) parts.push(`PostgreSQL would stop the change: ${error}.`)
   if (during.failed) parts.push(`${count(during.failed)} of ${count(during.requests)} requests would return an error, starting with: ${requestError}.`)
   if (during.slow) parts.push(`${count(during.slow)} of ${count(during.requests)} requests would wait half a second or longer. The longest would take ${duration(during.worstMs)}.`)
   else if (!during.failed) parts.push('No request would wait half a second.')
   if (during.slow && waited >= SLOW_MS) parts.push(`The change has to wait ${duration(waited)} for another transaction to finish, and new requests queue up behind it.`)
-  if (during.slow && lock?.heldMs >= SLOW_MS) parts.push(`The change locks ${lock.table} for ${duration(lock.heldMs)}, and nobody can ${lock.blocksReads ? 'read or write' : 'write to'} the table in that time.`)
-  else if (during.slow && rows.ms >= SLOW_MS) parts.push(`The change keeps the rows it touches in ${rows.table} locked for up to ${duration(rows.ms)}, and nobody else can change them in that time.`)
+  if (during.slow && lock?.heldMs >= SLOW_MS) {
+    parts.push(lock.mode === 'ROWS'
+      ? `The change keeps the rows it touches in ${lock.table} locked for up to ${duration(lock.heldMs)}, and nobody else can change them in that time.`
+      : `The change locks ${lock.table} for ${duration(lock.heldMs)}, and nobody can ${lock.blocksReads ? 'read or write' : 'write to'} the table in that time.`)
+  }
   return parts.join(' ')
 }
 
