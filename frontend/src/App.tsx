@@ -47,7 +47,7 @@ export default function App() {
           <nav className="flex items-center gap-4 text-sm font-medium">
             <a href="#upgrades" aria-current={page === 'upgrades' ? 'page' : undefined} className="underline-offset-4 hover:underline aria-[current]:underline max-sm:hidden">Real upgrades</a>
             {recorded && <a href={SOURCE} className="underline-offset-4 hover:underline max-sm:hidden">GitHub</a>}
-            {page !== 'new' && <a href="#new" className="button-quiet">{recorded ? 'Examples' : 'New rehearsal'}</a>}
+            <a href="#new" aria-current={page === 'new' ? 'page' : undefined} className="button-quiet aria-[current]:border-action">{recorded ? 'Examples' : 'New rehearsal'}</a>
           </nav>
         </div>
       </header>
@@ -84,9 +84,9 @@ function Footer() {
           </p>
         </div>
         <div className="flex -space-x-5">
-          <Sticker name="request" turn={-9} className="max-sm:size-20" />
-          <Sticker name="cone" turn={6} className="max-sm:size-20" />
-          <Sticker name="elephant" turn={-4} className="max-sm:size-20" />
+          <Sticker name="caution" turn={-7} className="max-sm:size-20" />
+          <Sticker name="works" turn={9} className="max-sm:size-20" />
+          <Sticker name="timeout" turn={-5} className="max-sm:size-20" />
           <Sticker name="clock" turn={11} className="max-sm:size-20" />
         </div>
       </div>
