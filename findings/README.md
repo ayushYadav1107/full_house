@@ -95,3 +95,45 @@ To run it again you need Docker, Java 21 and git, and about 25 minutes:
 bash findings/run.sh umami
 bash findings/run.sh mattermost
 ```
+
+## Can it be predicted in a browser?
+
+A rehearsal needs Docker and a few minutes. PostgreSQL also runs inside a browser, but only for one connection, so nobody can
+wait for anybody. It can still run a change and tell which tables it locked, and for how long.
+[The forecast](../frontend/src/forecast.ts) calculates from that who would have waited.
+
+I wrote its rules with the six examples of this project, and then let it predict the 15 upgrades. The first time, it was right about
+14. It said that Mattermost 12.0.0 would fail, because the code that watches the locks got in the way of the change. With that
+mistake fixed, it gives the same answer as the measurement for **15 of 15**. Always answering "safe" would get 6.
+
+| Upgrade | Measured, second round | Forecast | Same answer? |
+| --- | --- | --- | --- |
+| Umami 2.3.0 | blocks and breaks, 373 stuck, 1.9 s | blocks and breaks, 159 stuck, 1.7 s | ✅ |
+| Umami 2.5.0 | blocks, 2,678 stuck, 13 s | blocks, 1,350 stuck, 7.6 s | ✅ |
+| Umami 2.11.0 | blocks and breaks, 8,576 stuck, 41 s | blocks and breaks, 6,421 stuck, 32 s | ✅ |
+| Umami 2.11.2 | breaks, 0 stuck, 376 ms | breaks, 0 stuck, 433 ms | ✅ |
+| Umami 2.14.0 | blocks, 103 stuck, 1.2 s | blocks, 209 stuck, 1.7 s | ✅ |
+| Umami 2.18.0 | blocks and breaks, 22,948 stuck, 113 s | blocks and breaks, 8,164 stuck, 41 s | ✅ |
+| Umami 3.1.0 | blocks and breaks, 20 stuck, 598 ms | blocks and breaks, 16 stuck, 728 ms | ✅ |
+| Umami 3.3.0 | safe, 0 stuck, 147 ms | safe, 0 stuck, 93 ms | ✅ |
+| Mattermost 6.0.0 | blocks and breaks, 3,913 stuck, 19 s | blocks and breaks, 16,717 stuck, 83 s | ✅ |
+| Mattermost 6.7.0 | blocks, 80 stuck, 956 ms | blocks, 2 stuck, 516 ms | ✅ close |
+| Mattermost 7.5.0 | safe, 0 stuck, 51 ms | safe, 0 stuck, 44 ms | ✅ |
+| Mattermost 7.9.0 | safe, 0 stuck, 283 ms | safe, 0 stuck, 289 ms | ✅ close |
+| Mattermost 9.0.0 | safe, 0 stuck, 76 ms | safe, 0 stuck, 1 ms | ✅ |
+| Mattermost 11.8.0 | safe, 0 stuck, 80 ms | safe, 0 stuck, 1 ms | ✅ |
+| Mattermost 12.0.0 | safe, 0 stuck, 49 ms | safe, 0 stuck, 1 ms | ✅ |
+
+The time is the longest wait. "Close" means that a server twice as fast or as slow would get another answer. The website should not
+give a verdict on those.
+
+What it gets wrong:
+
+- **How long it takes.** It predicted 83 seconds for Mattermost 6.0.0, which took 13 and 19. For Umami 2.18.0 it predicted 41 seconds,
+  which took 70 and 113. It is good at telling which tables get locked, not at telling for how long.
+- **Waiting for the disk.** It says nobody has to wait with [my version of 2.11.0](umami/v2.11.0-safer.md). In reality 2,221 requests did.
+- **Mattermost 6.7.0 was luck.** It predicted a wait of 516 ms, and anything below 500 would have been the wrong answer.
+
+Both were done on the same laptop, so on another device the times can be further off. After the plans are written down with
+`PLANS=1 bash findings/run.sh umami` and `PLANS=1 bash findings/run.sh mattermost`, run `npm run forecast` in `frontend`. That
+takes about a quarter of an hour.

@@ -201,6 +201,11 @@ The website is the same frontend without a server (`npm run build:demo`). It sho
 AI's first answer, good or bad, saved in `frontend/src/recordings.json`. To record them again, start the backend and Ollama,
 then run `npm run record` in `frontend`. There is no public server on purpose: it runs any SQL it is given.
 
+So that visitors can still try their own SQL one day, `frontend/src/forecast.ts` predicts a rehearsal without a server. It
+runs the change in [PostgreSQL compiled for the browser](https://pglite.dev), which can only do one thing at a time. So it
+notes every lock the change takes, and calculates who would have waited for it.
+[I compared it with the 15 real upgrades](findings/README.md#can-it-be-predicted-in-a-browser).
+
 The page about real upgrades is made from the reports in `findings`. After changing them, run `npm run findings` in
 `frontend`. A test fails if the two differ.
 
@@ -223,3 +228,4 @@ The page about real upgrades is made from the reports in `findings`. After chang
 - [x] 4. Test changes from real open-source projects and [publish what was found](findings/README.md)
 - [x] 5. [Put it online](https://ayushyadav1107.github.io/migration_rehearsal/), as recordings of real runs
 - [x] 6. [Show the upgrades of real projects](https://ayushyadav1107.github.io/migration_rehearsal/#upgrades) there too
+- [ ] 7. Let visitors try their own SQL there, with a forecast. The forecast works, the page for it is next

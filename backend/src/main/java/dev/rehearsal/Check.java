@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 import jakarta.validation.Validation;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.DefaultApplicationArguments;
+import tools.jackson.databind.json.JsonMapper;
 
 import dev.rehearsal.Report.Verdict;
 
@@ -44,6 +45,10 @@ final class Check {
 			Change change = read(options);
 			if (change.plan() == null) {
 				System.out.println("There is no new migration to rehearse.");
+				return 0;
+			}
+			if (options.containsOption("plan")) { // only write down what would be rehearsed
+				Files.writeString(Path.of(option(options, "plan")), new JsonMapper().writeValueAsString(change.plan()));
 				return 0;
 			}
 			System.out.println("Rehearsing " + String.join(", ", change.files()));
