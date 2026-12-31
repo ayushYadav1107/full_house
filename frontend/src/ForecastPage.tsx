@@ -84,7 +84,7 @@ function Stage({ step, plan }: { step: Step; plan: Plan }) {
   )
 }
 
-function Found({ forecast: { report, requests, rows, sure }, plan }: { forecast: Forecast; plan: Plan }) {
+function Found({ forecast: { report, requests, sure }, plan }: { forecast: Forecast; plan: Plan }) {
   const real = recordingOf(plan)
   return (
     <>
@@ -97,7 +97,7 @@ function Found({ forecast: { report, requests, rows, sure }, plan }: { forecast:
         <ul className="mt-5 border-b border-rule">
           {requests.map((request, i) => <Request key={i} request={request} />)}
         </ul>
-        <Advice report={report} sure={sure} rows={requests.some((request) => request.waitsFor?.what === 'rows')} />
+        <Advice report={report} sure={sure} />
       </section>
 
       {real?.report && (
@@ -110,7 +110,7 @@ function Found({ forecast: { report, requests, rows, sure }, plan }: { forecast:
         </section>
       )}
 
-      <Details report={report} rows={rows} />
+      <Details report={report} />
 
       <section className="mt-14 rounded-2xl border border-dashed border-edge p-6 sm:p-8">
         <h2>How far to trust this</h2>
@@ -146,13 +146,13 @@ function Request({ request: { sql, requests, slow, failed, worstMs, error, waits
 }
 
 /** The same advice as in the comment on a pull request (Comment.java). */
-function Advice({ report, sure, rows }: { report: Report; sure: boolean; rows: boolean }) {
+function Advice({ report, sure }: { report: Report; sure: boolean }) {
   const advice: ReactNode[] = []
   const link = (to: string, text: string) => <a href={SOURCE + to} className="underline underline-offset-4">{text}</a>
   if (report.during.failed) advice.push('First release a version of your app that works with the old and the new tables. Then make this change.')
   if (report.verdict === 'FAILED' && report.waitedForLockMs) advice.push(<>Giving up is right, because nobody has to wait. Now let it try again until it works: {link('#when-a-change-has-to-wait', 'copy the loop that does this')}.</>)
   else if (report.during.slow && report.waitedForLockMs > (report.locks[0]?.heldMs ?? 0)) advice.push(<>Do not let the change wait in line. Give up after a moment and try again: {link('#when-a-change-has-to-wait', 'copy the loop that does this')}.</>)
-  else if (report.during.slow && rows) advice.push('Change the rows in small steps, each in a transaction of its own. Then nobody waits longer than one step.')
+  else if (report.during.slow && report.locks[0]?.mode === 'ROWS') advice.push('Change the rows in small steps, each in a transaction of its own. Then nobody waits longer than one step.')
   else if (report.during.slow) advice.push(<>The change keeps others out of the table for as long as it takes. Add indexes with <code className="font-mono text-sm">CREATE INDEX CONCURRENTLY</code>. To fill or change a column, add a new one and fill it in small steps, {link('/blob/main/findings/umami/safer/v2.11.0-safer.sql', 'like this')}.</>)
   return advice.length > 0 && (
     <div className="mt-8 max-w-[75ch] border-l-4 border-stuck pl-5">

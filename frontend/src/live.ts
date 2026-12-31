@@ -4,7 +4,7 @@ import type { Phase } from './api.ts'
 export type Group = { at: number; requests: number; answered: number; failed: number; worstMs: number }
 /** Not over yet while the end is null. */
 export type Stretch = { from: number; to: number | null }
-export type Lock = 'WAITING' | 'HOLDING' | 'NONE'
+export type Lock = 'WAITING' | 'HOLDING' | 'HOLDING_ROWS' | 'NONE'
 /** What the server says is new. Whatever is missing has not changed. */
 export type Moment = { phase?: Phase; now?: number; waiting?: number; groups?: Group[]; slowQuery?: Stretch; migration?: Stretch; lock?: Lock }
 /** Everything the server has told so far. Times are in milliseconds since the first request. */

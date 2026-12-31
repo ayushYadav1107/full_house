@@ -51,6 +51,7 @@ function sentence(phase: Phase | null, live: Live | null, crowd: boolean, { rows
       if (live && live.tries > 1 && !crowd) return 'Your change waits for a moment, steps aside for everyone else, and tries again.'
       if (live?.lock === 'WAITING') return crowd ? 'Your change is waiting for its turn, and everyone else is waiting behind it.' : 'Your change is waiting for its turn.'
       if (live?.lock === 'HOLDING') return crowd ? 'Your change has locked the table, and everyone is waiting for it.' : 'Your change has locked the table.'
+      if (live?.lock === 'HOLDING_ROWS') return 'Your change has locked the rows it touched. Whoever wants to change one of them is waiting.'
       return 'Your change is running, and so are the requests.'
     case 'SETTLING': return crowd ? 'Your change is done. Now everyone who waited is served.' : 'Your change is done. Requests keep arriving for two more seconds.'
     case 'CHECKING': return 'Everyone has been served. Your change runs once more without requests, to see what it does to the data.'
