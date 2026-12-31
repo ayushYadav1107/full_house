@@ -18,12 +18,14 @@ class RehearsalWorker {
 	private final RehearsalStore store;
 	private final Rehearser rehearser;
 	private final Advisor advisor;
+	private final Live live;
 	private volatile boolean ready;
 
-	RehearsalWorker(RehearsalStore store, Rehearser rehearser, Advisor advisor) {
+	RehearsalWorker(RehearsalStore store, Rehearser rehearser, Advisor advisor, Live live) {
 		this.store = store;
 		this.rehearser = rehearser;
 		this.advisor = advisor;
+		this.live = live;
 	}
 
 	// ponytail: assumes one server. With more, give RUNNING rows a heartbeat and recover only the stale ones.
@@ -41,9 +43,23 @@ class RehearsalWorker {
 	}
 
 	private void run(RehearsalStore.Job job) {
+		Live.Run run = live.start(job.id());
+		Progress progress = new Progress() {
+
+			@Override
+			public void phase(Phase phase) {
+				store.progress(job.id(), phase);
+				run.add(Moment.phase(phase));
+			}
+
+			@Override
+			public void moment(Moment moment) {
+				run.add(moment);
+			}
+		};
 		try {
-			Plan plan = job.saferFor() != null && job.explanation() == null ? saferPlan(job) : job.plan();
-			store.done(job.id(), rehearser.rehearse(plan, phase -> store.progress(job.id(), phase)));
+			Plan plan = job.saferFor() != null && job.explanation() == null ? saferPlan(job, progress) : job.plan();
+			store.done(job.id(), rehearser.rehearse(plan, progress));
 		}
 		catch (RehearsalException ex) {
 			if (!Thread.currentThread().isInterrupted()) { // shutting down: leave it for the next start
@@ -54,10 +70,13 @@ class RehearsalWorker {
 			log.error("Rehearsal {} could not run", job.id(), ex);
 			store.failed(job.id(), "The rehearsal could not run. Check that Docker is running, then try again.");
 		}
+		finally {
+			run.end();
+		}
 	}
 
-	private Plan saferPlan(RehearsalStore.Job job) {
-		store.progress(job.id(), Phase.SUGGESTING);
+	private Plan saferPlan(RehearsalStore.Job job, Progress progress) {
+		progress.phase(Phase.SUGGESTING);
 		Advisor.Advice advice = advisor.suggest(store.find(job.saferFor()).orElseThrow(),
 				store.suggestions(job.saferFor()).stream().filter(earlier -> earlier.explanation() != null).toList());
 		if (advice.migration().isBlank()) {

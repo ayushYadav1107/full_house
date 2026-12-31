@@ -16,7 +16,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 
 import org.postgresql.PGConnection;
 import org.springframework.stereotype.Component;
@@ -49,12 +48,12 @@ class Rehearser {
 		this.byteLimit = byteLimit;
 	}
 
-	Report rehearse(Plan plan, Consumer<Phase> progress) {
+	Report rehearse(Plan plan, Progress progress) {
 		return rehearse(plan, true, progress);
 	}
 
 	/** @param compare fill in the report's outcome as well, which takes filling the tables and making the change once more */
-	Report rehearse(Plan plan, boolean compare, Consumer<Phase> progress) {
+	Report rehearse(Plan plan, boolean compare, Progress progress) {
 		List<String> requests = Sql.split(Sql.fill(plan.requests(), "rows", plan.rows()));
 		if (requests.isEmpty()) {
 			throw new RehearsalException("Add at least one request to send while the change runs.");
@@ -65,7 +64,7 @@ class Rehearser {
 		// Closing the guard waits for it. Never interrupt it: that can leave it stuck halfway through stopping the database.
 		try (PostgreSQLContainer database = database(password); ScheduledExecutorService guard = Executors
 				.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory())) {
-			progress.accept(Phase.STARTING);
+			progress.phase(Phase.STARTING);
 			database.start();
 			try (Connection admin = connect(database, "postgres", password)) {
 				run(admin, "create role app login password '" + password + "'");
@@ -75,7 +74,7 @@ class Rehearser {
 				if (!compare) {
 					return report;
 				}
-				progress.accept(Phase.CHECKING);
+				progress.phase(Phase.CHECKING);
 				return report.with(outcome(plan, database, admin, password));
 			}
 		}
@@ -93,11 +92,11 @@ class Rehearser {
 	}
 
 	private Report rehearse(Plan plan, List<String> requests, PostgreSQLContainer database, Connection admin,
-			String password, Consumer<Phase> progress) throws SQLException, InterruptedException {
+			String password, Progress progress) throws SQLException, InterruptedException {
 		List<Connection> pool = new ArrayList<>();
 		try (Connection migration = connect(database, "app", password);
 				Connection slow = connect(database, "app", password)) {
-			progress.accept(Phase.FILLING);
+			progress.phase(Phase.FILLING);
 			try {
 				for (String sql : Sql.split(Sql.fill(plan.setup(), "rows", plan.rows()))) {
 					run(migration, sql);
@@ -112,8 +111,9 @@ class Rehearser {
 			for (int i = 0; i < CONNECTIONS; i++) {
 				pool.add(connect(database, "app", password));
 			}
-			try (Traffic traffic = new Traffic(pool, requests, plan.rows(), plan.requestsPerSecond())) {
-				progress.accept(Phase.WARMING_UP);
+			try (Traffic traffic = new Traffic(pool, requests, plan.rows(), plan.requestsPerSecond());
+					Follower follower = new Follower(traffic, progress)) {
+				progress.phase(Phase.WARMING_UP);
 				Thread.sleep(BEFORE_MS);
 				if (traffic.firstError() != null) {
 					throw new RehearsalException("A request failed before the change even started: " + traffic.firstError());
@@ -123,14 +123,21 @@ class Rehearser {
 				long slowStart = traffic.now();
 				CompletableFuture<Long> slowQuery = plan.slowQuery().isBlank() ? null
 						: startSlowQuery(plan, slow, traffic, admin, slowPid);
+				if (slowQuery != null) {
+					progress.moment(Moment.slowQuery(slowStart, null));
+					slowQuery.thenAccept(end -> progress.moment(Moment.slowQuery(slowStart, end)));
+				}
 
-				LockWatcher watcher = new LockWatcher(admin, migration.unwrap(PGConnection.class).getBackendPID(), slowPid);
-				progress.accept(Phase.CHANGING);
+				LockWatcher watcher = new LockWatcher(admin, migration.unwrap(PGConnection.class).getBackendPID(), slowPid,
+						lock -> progress.moment(Moment.lock(lock)));
+				progress.phase(Phase.CHANGING);
 				List<Step> steps = new ArrayList<>();
 				long start = traffic.now();
+				progress.moment(Moment.migration(start, null));
 				String error = migrate(plan, migration, steps);
 				long end = traffic.now();
-				progress.accept(Phase.SETTLING);
+				progress.moment(Moment.migration(start, end));
+				progress.phase(Phase.SETTLING);
 				Thread.sleep(AFTER_MS);
 				traffic.finish();
 				watcher.finish();
