@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="t d">
+<title id="t">One rehearsal, second by second</title>
+<desc id="d">722 of 1,214 requests waited half a second or longer. A report reads the table from second 2 to second 6. The change waits for it the whole time, and the requests wait for the change. At the worst moment 786 requests were waiting.</desc>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;fill:#e7f1ee}
+.h{font-size:17px;font-weight:600} .s{font-size:14px;fill:#a4bab5} .n{font-size:20px;font-weight:700}
+.box{fill:#0b2724;stroke:#28433f;stroke-width:1.5} .arrow{fill:none;stroke:#64817c;stroke-width:2}
+.flow{stroke:#52b9a7} .stuck{stroke:#fb5c3d} .opt{stroke-dasharray:5 5}
+@media (prefers-reduced-motion:reduce){.dot{display:none}}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64817c"/></marker><marker id="f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#52b9a7"/></marker><marker id="r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fb5c3d"/></marker><pattern id="wait" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#0b2724"/><rect width="4" height="9" fill="#fb5c3d"/></pattern></defs>
+<rect width="960" height="560" rx="18" fill="#051a18"/>
+<rect class="box" x="32" y="28" width="141" height="62" rx="10"/><text class="h" x="46" y="54"><tspan fill="#52b9a7">1</tspan>  Start</text><text class="s" x="46" y="75">a new PostgreSQL</text>
+<rect class="box" x="183" y="28" width="141" height="62" rx="10"/><text class="h" x="197" y="54"><tspan fill="#52b9a7">2</tspan>  Fill</text><text class="s" x="197" y="75">the tables</text>
+<rect class="box flow" x="334" y="28" width="141" height="62" rx="10"/><text class="h" x="348" y="54"><tspan fill="#52b9a7">3</tspan>  Warm up</text><text class="s" x="348" y="75">2 quiet seconds</text>
+<rect class="box flow" x="485" y="28" width="141" height="62" rx="10"/><text class="h" x="499" y="54"><tspan fill="#52b9a7">4</tspan>  Change</text><text class="s" x="499" y="75">under traffic</text>
+<rect class="box flow" x="636" y="28" width="141" height="62" rx="10"/><text class="h" x="650" y="54"><tspan fill="#52b9a7">5</tspan>  Settle</text><text class="s" x="650" y="75">2 more seconds</text>
+<rect class="box" x="787" y="28" width="141" height="62" rx="10"/><text class="h" x="801" y="54"><tspan fill="#52b9a7">6</tspan>  Compare</text><text class="s" x="801" y="75">on a quiet copy</text>
+<path d="M334 98V106H777V98M555.5 106V122" fill="none" stroke="#52b9a7" stroke-width="1.5"/>
+<text class="h" x="32" y="150">Steps 3 to 5 in a real run: “alter table orders add column note text”</text>
+<text class="s" x="32" y="190">A report reads</text>
+<rect x="345.6" y="174" width="388.7" height="22" rx="4" fill="#64817c"/>
+<text class="s" x="32" y="222">Your change</text>
+<rect x="349.2" y="206" width="382.8" height="22" rx="4" fill="url(#wait)"/>
+<rect x="732.0" y="206" width="3.3" height="22" rx="4" fill="#a8ebd5"/>
+<text class="s" x="745" y="215">4.0 s waiting,</text><text class="s" x="745" y="233">34 ms working</text>
+<text class="s" x="32" y="300">Requests</text><text class="s" x="32" y="319">waiting for</text><text class="s" x="32" y="338">an answer</text>
+<path d="M150 486.0H928" stroke="#64817c" stroke-width="1"/>
+<path d="M150 436.0H928" stroke="#28433f" stroke-width="1"/>
+<text class="s" x="142" y="441.0" text-anchor="end">200</text>
+<path d="M150 386.0H928" stroke="#28433f" stroke-width="1"/>
+<text class="s" x="142" y="391.0" text-anchor="end">400</text>
+<path d="M150 336.0H928" stroke="#28433f" stroke-width="1"/>
+<text class="s" x="142" y="341.0" text-anchor="end">600</text>
+<path d="M150 286.0H928" stroke="#28433f" stroke-width="1"/>
+<text class="s" x="142" y="291.0" text-anchor="end">800</text>
+<path d="M349.2 170V486" stroke="#a4bab5" stroke-width="1.5" stroke-dasharray="4 5"/>
+<polygon points="150,486 150.0,486.0 159.6,485.5 169.2,486.0 178.8,484.8 188.4,485.5 198.0,485.5 207.6,486.0 217.2,485.5 226.8,485.2 236.4,485.5 246.0,485.2 255.7,485.8 265.3,485.2 274.9,485.8 284.5,485.5 294.1,485.8 303.7,485.2 313.3,485.8 322.9,485.5 332.5,485.8 342.1,485.5 351.7,484.5 361.3,479.5 370.9,474.5 380.5,469.5 390.1,464.5 399.7,459.5 409.3,454.5 418.9,449.5 428.5,444.5 438.1,439.5 447.8,434.5 457.4,429.5 467.0,424.5 476.6,419.5 486.2,414.5 495.8,409.5 505.4,404.5 515.0,399.5 524.6,394.5 534.2,389.5 543.8,384.5 553.4,379.5 563.0,374.5 572.6,369.5 582.2,364.5 591.8,359.5 601.4,354.5 611.0,349.5 620.6,344.5 630.2,339.5 639.9,334.5 649.5,329.5 659.1,324.5 668.7,319.5 678.3,314.5 687.9,309.5 697.5,304.5 707.1,299.5 716.7,294.5 726.3,289.5 735.9,299.2 745.5,486.0 755.1,485.0 764.7,485.2 774.3,485.5 783.9,485.2 793.5,485.8 803.1,485.2 812.7,485.8 822.3,486.0 832.0,486.0 841.6,486.0 851.2,486.0 860.8,486.0 870.4,486.0 880.0,486.0 889.6,486.0 899.2,486.0 908.8,486.0 918.4,486.0 928.0,486.0 928,486" fill="#fb5c3d" opacity=".28"/><polyline points="150.0,486.0 159.6,485.5 169.2,486.0 178.8,484.8 188.4,485.5 198.0,485.5 207.6,486.0 217.2,485.5 226.8,485.2 236.4,485.5 246.0,485.2 255.7,485.8 265.3,485.2 274.9,485.8 284.5,485.5 294.1,485.8 303.7,485.2 313.3,485.8 322.9,485.5 332.5,485.8 342.1,485.5 351.7,484.5 361.3,479.5 370.9,474.5 380.5,469.5 390.1,464.5 399.7,459.5 409.3,454.5 418.9,449.5 428.5,444.5 438.1,439.5 447.8,434.5 457.4,429.5 467.0,424.5 476.6,419.5 486.2,414.5 495.8,409.5 505.4,404.5 515.0,399.5 524.6,394.5 534.2,389.5 543.8,384.5 553.4,379.5 563.0,374.5 572.6,369.5 582.2,364.5 591.8,359.5 601.4,354.5 611.0,349.5 620.6,344.5 630.2,339.5 639.9,334.5 649.5,329.5 659.1,324.5 668.7,319.5 678.3,314.5 687.9,309.5 697.5,304.5 707.1,299.5 716.7,294.5 726.3,289.5 735.9,299.2 745.5,486.0 755.1,485.0 764.7,485.2 774.3,485.5 783.9,485.2 793.5,485.8 803.1,485.2 812.7,485.8 822.3,486.0 832.0,486.0 841.6,486.0 851.2,486.0 860.8,486.0 870.4,486.0 880.0,486.0 889.6,486.0 899.2,486.0 908.8,486.0 918.4,486.0 928.0,486.0" fill="none" stroke="#fb5c3d" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="726.3" cy="289.5" r="5" fill="#fb5c3d" stroke="#051a18" stroke-width="2"/><text class="n" x="748" y="312">786 waiting</text><text class="s" x="748" y="332">at the worst moment</text>
+<text class="s" x="150.0" y="508" text-anchor="middle">0 s</text>
+<text class="s" x="246.04938271604937" y="508" text-anchor="middle">1 s</text>
+<text class="s" x="342.09876543209873" y="508" text-anchor="middle">2 s</text>
+<text class="s" x="438.14814814814815" y="508" text-anchor="middle">3 s</text>
+<text class="s" x="534.1975308641975" y="508" text-anchor="middle">4 s</text>
+<text class="s" x="630.2469135802469" y="508" text-anchor="middle">5 s</text>
+<text class="s" x="726.2962962962963" y="508" text-anchor="middle">6 s</text>
+<text class="s" x="822.3456790123457" y="508" text-anchor="middle">7 s</text>
+<text class="s" x="918.395061728395" y="508" text-anchor="middle">8 s</text>
+<text class="s" x="32" y="540">1,000,000 rows, 200 requests a second. 722 of 1,214 requests waited half a second or longer.</text></svg>
