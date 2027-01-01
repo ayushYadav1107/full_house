@@ -32,6 +32,8 @@ test('giving up quietly under traffic is not a safer version', () => {
 })
 
 test('a change that ran out of time can still be compared, and one without a result cannot', () => {
-  assert.equal(judge({ ...before, verdict: 'FAILED', schema: null }, report('SAFE', 0, before.schema!)).tone, 'good')
+  const { tone, text } = judge({ ...before, verdict: 'FAILED', schema: null }, report('SAFE', 0, before.schema!))
+  assert.equal(tone, 'good')
+  assert.match(text, /^Your change did not go through. This one does/)
   assert.match(judge({ ...before, outcome: undefined }, report('SAFE', 0, before.schema!)).title, /could not be checked/)
 })

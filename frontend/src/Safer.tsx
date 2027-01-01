@@ -2,11 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { recorded, suggest, type Rehearsal, type Report, type Stats } from './api.ts'
 import { Code, Working } from './Result.tsx'
 import { count, duration } from './format.ts'
-import { judge } from './judge.ts'
+import { judge, TONES } from './judge.ts'
 import LiveStage from './LiveStage.tsx'
 import RunChart from './RunChart.tsx'
-
-const TONES = { good: 'text-good', warn: 'text-warn', bad: 'text-bad' }
 
 /** Offers a rewritten change for a rehearsal that went badly, and shows how that one did in its own rehearsal. */
 export default function Safer({ original, report }: { original: Rehearsal; report: Report }) {
@@ -57,10 +55,10 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
             <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
               <Code title="The AI’s version" text={suggestion.plan.migration} copy
                 note={suggestion.plan.inTransaction ? 'Run it in one transaction.' : 'Run it without a transaction around it.'} />
-              <Comparison before={report} after={suggestion.report} />
+              <Comparison name="The AI’s" before={report} after={suggestion.report} />
             </div>
           )}
-          {judgement && <Differences missing={judgement.missing} extra={judgement.extra} />}
+          {judgement && <Differences name="The AI’s" missing={judgement.missing} extra={judgement.extra} />}
           {suggestion.report && (
             <>
               <div role="group" aria-label="Rehearsal of the AI’s version" className="scheme-dark -mx-5 mt-8 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
@@ -85,7 +83,7 @@ export default function Safer({ original, report }: { original: Rehearsal; repor
   )
 }
 
-function Comparison({ before, after }: { before: Report; after: Report }) {
+export function Comparison({ name, before, after }: { name: string; before: Report; after: Report }) {
   const row = (label: string, value: (stats: Stats, report: Report) => string) => (
     <tr className="border-t border-rule">
       <th scope="row" className="py-2.5 pr-3 text-left font-normal">{label}</th>
@@ -99,7 +97,7 @@ function Comparison({ before, after }: { before: Report; after: Report }) {
         <tr>
           <td />
           <th scope="col" className="py-2 pr-3 text-right font-normal">Yours</th>
-          <th scope="col" className="py-2 text-right font-normal">The AI’s</th>
+          <th scope="col" className="py-2 text-right font-normal">{name}</th>
         </tr>
       </thead>
       <tbody>
@@ -112,14 +110,14 @@ function Comparison({ before, after }: { before: Report; after: Report }) {
   )
 }
 
-function Differences({ missing, extra }: { missing: string[]; extra: string[] }) {
+export function Differences({ name, missing, extra }: { name: string; missing: string[]; extra: string[] }) {
   if (!missing.length && !extra.length) return null
   return (
     <div className="mt-6">
       <h3 className="font-semibold">Differences in the result</h3>
       <ul className="mt-2 space-y-1.5 font-mono text-sm wrap-anywhere">
         {missing.map((line) => <li key={`-${line}`}><span className="font-sans font-semibold text-warn">Only yours:</span> {line}</li>)}
-        {extra.map((line) => <li key={`+${line}`}><span className="font-sans font-semibold text-warn">Only the AI’s:</span> {line}</li>)}
+        {extra.map((line) => <li key={`+${line}`}><span className="font-sans font-semibold text-warn">Only {name.replace('The', 'the')}:</span> {line}</li>)}
       </ul>
     </div>
   )
