@@ -5,12 +5,13 @@ import { count, duration } from './format.ts'
 import { Steps } from './LiveStage.tsx'
 import { Details, Setup } from './Result.tsx'
 import RunChart from './RunChart.tsx'
+import SaferForecast from './SaferForecast.tsx'
 import { Sql } from './Sql.tsx'
-import { useForecast } from './useForecast.ts'
+import { useForecast, type State } from './useForecast.ts'
 import { Icon, VerdictTitle } from './verdicts.tsx'
 
 /** What a change would probably do, calculated in the browser. */
-export default function ForecastPage({ plan }: { plan: Plan }) {
+export default function ForecastPage({ plan, onEdit }: { plan: Plan; onEdit: (plan: Plan) => void }) {
   const { step, forecast, error } = useForecast(plan)
   return (
     <article className="page py-10 sm:py-14">
@@ -31,8 +32,8 @@ export default function ForecastPage({ plan }: { plan: Plan }) {
         )}
       </div>
       {step && <Stage step={step} plan={plan} />}
-      <a href="#new" className="button-quiet mt-6">{step ? 'Stop' : 'Change it and try again'}</a>
-      {forecast && <Found forecast={forecast} plan={plan} />}
+      <a href="#new" className="button-quiet mt-6" onClick={() => onEdit(plan)}>{step ? 'Stop' : 'Change it and try again'}</a>
+      {forecast && <Found forecast={forecast} plan={plan} onEdit={onEdit} />}
       <Setup plan={plan} title="What was tried" />
     </article>
   )
@@ -59,33 +60,37 @@ function Title({ forecast: { report, faster, slower, sure } }: { forecast: Forec
 
 const STEPS: Step[] = ['STARTING', 'FILLING', 'TRYING', 'CHANGING']
 
-function Stage({ step, plan }: { step: Step; plan: Plan }) {
+export function Stage({ step, plan, safer = false }: { step: NonNullable<State['step']>; plan: Plan; safer?: boolean }) {
+  const steps: (typeof step)[] = safer ? ['REWRITING', ...STEPS] : STEPS
   const [late, setLate] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setLate(true), 20_000)
     return () => clearTimeout(timer)
   }, [step])
   const sentence = {
-    STARTING: 'Starting PostgreSQL in this tab. The first time, it has to be downloaded.',
+    REWRITING: 'Trying your change on a small copy, and applying the rules to each part of it.',
+    STARTING: safer ? 'Starting a new, empty PostgreSQL.' : 'Starting PostgreSQL in this tab. The first time, it has to be downloaded.',
     FILLING: `Creating your tables and filling them with ${count(plan.rows)} rows.`,
     TRYING: 'Sending each of your requests once, to see which locks they need.',
-    CHANGING: 'Running your change, and writing down every lock it takes.',
+    CHANGING: `Running ${safer ? 'the safer version' : 'your change'}, and writing down every lock it takes.`,
   }[step]
   return (
     <section aria-label="Progress" className="scheme-dark -mx-5 mt-8 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
         <p className="min-h-14 max-w-[46ch] text-lg leading-7 font-semibold text-pretty" aria-live="polite">{sentence}</p>
-        <p className="text-sm text-muted tabular-nums">Step {STEPS.indexOf(step) + 1} of {STEPS.length}</p>
+        <p className="text-sm text-muted tabular-nums">Step {steps.indexOf(step) + 1} of {steps.length}</p>
       </div>
-      <Steps done={STEPS.indexOf(step) + 1} of={STEPS.length} />
-      <pre className="overflow-x-auto font-mono text-sm leading-6" tabIndex={0} aria-label="The change"><Sql text={plan.migration} /></pre>
+      <Steps done={steps.indexOf(step) + 1} of={steps.length} />
+      {!safer && <pre className="overflow-x-auto font-mono text-sm leading-6" tabIndex={0} aria-label="The change"><Sql text={plan.migration} /></pre>}
       {late && <p role="status" className="mt-5 text-sm text-muted">This takes longer than usual. Keep waiting, or stop it and try fewer rows.</p>}
     </section>
   )
 }
 
-function Found({ forecast: { report, requests, sure }, plan }: { forecast: Forecast; plan: Plan }) {
+function Found({ forecast: { report, requests, sure }, plan, onEdit }: { forecast: Forecast; plan: Plan; onEdit: (plan: Plan) => void }) {
   const real = recordingOf(plan)
+  // If the app needs what is gone, or the SQL itself is wrong, no other way of running it helps.
+  const curable = !report.during.failed && (report.verdict === 'FAILED' ? report.waitedForLockMs > 0 : report.verdict !== 'SAFE' || !sure)
   return (
     <>
       <section aria-label="What would happen" className="scheme-dark -mx-5 mt-10 border-rule bg-paper px-5 py-7 text-ink sm:mx-0 sm:rounded-2xl sm:border sm:p-8">
@@ -99,6 +104,13 @@ function Found({ forecast: { report, requests, sure }, plan }: { forecast: Forec
         </ul>
         <Advice report={report} sure={sure} />
       </section>
+
+      {curable && (
+        <>
+          <SaferForecast plan={plan} report={report} onEdit={onEdit} />
+          <h2 className="mt-14 border-t-2 border-ink pt-8 text-3xl font-bold">Your change in detail</h2>
+        </>
+      )}
 
       {real?.report && (
         <section className="mt-14">

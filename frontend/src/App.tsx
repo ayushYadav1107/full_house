@@ -9,6 +9,7 @@ import Sticker from './Sticker.tsx'
 import Upgrades from './Upgrades.tsx'
 
 const address = () => location.hash.slice(1)
+const saved = (name: string): Plan => JSON.parse(sessionStorage.getItem(name) ?? 'null') ?? examples[0]
 
 /** Five pages: the home page, #new, #forecast, #upgrades, and #<id> for one rehearsal. Results can be bookmarked and Back works. */
 export default function App() {
@@ -18,10 +19,15 @@ export default function App() {
     addEventListener('hashchange', follow)
     return () => removeEventListener('hashchange', follow)
   }, [])
-  const [draft, setDraft] = useState<Plan>(() => JSON.parse(sessionStorage.getItem('draft') ?? 'null') ?? examples[0])
+  const [draft, setDraft] = useState(() => saved('draft')) // in the form
+  const [tried, setTried] = useState(() => saved('tried')) // on the page with the forecast, so that Back finds it again
   const go = (page: string, plan: Plan) => {
     setDraft(plan)
     sessionStorage.setItem('draft', JSON.stringify(plan)) // so that reloading does not lose what somebody wrote
+    if (page === 'forecast') {
+      setTried(plan)
+      sessionStorage.setItem('tried', JSON.stringify(plan))
+    }
     location.hash = page
   }
   const main = useRef<HTMLElement>(null)
@@ -38,7 +44,7 @@ export default function App() {
       {recorded && (
         <p className="scheme-dark border-b border-rule bg-raised px-5 py-2.5 text-center text-sm text-pretty text-ink">
           These are recordings of real runs. You can also{' '}
-          <a href="#new" className="font-medium underline underline-offset-4">try your own SQL</a> and get a forecast.
+          <a href="#new" className="font-medium underline underline-offset-4">try your own SQL</a>: you get a forecast, and a safer version if it needs one.
         </p>
       )}
       <header className={['', 'upgrades'].includes(page) ? 'scheme-dark bg-paper text-ink' : 'border-b border-rule'}>
@@ -65,7 +71,7 @@ export default function App() {
             ) : page === 'new' ? (
               <NewPlan initial={draft} onAdded={(id) => { location.hash = id }} onForecast={(plan) => go('forecast', plan)} />
             ) : page === 'forecast' ? (
-              <ForecastPage plan={draft} />
+              <ForecastPage plan={tried} onEdit={(plan) => go('new', plan)} />
             ) : page === 'upgrades' ? (
               <Upgrades />
             ) : (

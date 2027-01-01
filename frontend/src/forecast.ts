@@ -47,10 +47,10 @@ export type Step = 'STARTING' | 'FILLING' | 'TRYING' | 'CHANGING'
 
 const conflict = (a: Lock, b: Lock) => a.relation === b.relation && CONFLICTS[a.mode].includes(b.mode)
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
-const fill = (sql: string, name: string, value: number) => sql.replace(new RegExp(`(?<!:):${name}\\b`, 'g'), String(value))
+export const fill = (sql: string, name: string, value: number) => sql.replace(new RegExp(`(?<!:):${name}\\b`, 'g'), String(value))
 
 // ponytail: does not know nested comments or BEGIN ATOMIC. PostgreSQL reports a syntax error for those, so nothing goes wrong silently.
-const PART = /--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|\be'(?:[^'\\]|\\.|'')*'?|'(?:[^']|'')*'?|"[^"]*"?|(?<![\w$])\$([a-z_]\w*)?\$[\s\S]*?(?:\$\1\$|$)|;/gi
+export const PART = /--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|\be'(?:[^'\\]|\\.|'')*'?|'(?:[^']|'')*'?|"[^"]*"?|(?<![\w$])\$([a-z_]\w*)?\$[\s\S]*?(?:\$\1\$|$)|;/gi
 
 /** The statements of a script. Semicolons in texts, comments and function bodies do not count. */
 export function split(script: string): string[] {

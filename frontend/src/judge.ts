@@ -1,7 +1,8 @@
 import type { Report } from './api.ts'
 import { count } from './format.ts'
 
-export type Judgement = { tone: 'good' | 'warn' | 'bad'; title: string; text: string; missing: string[]; extra: string[] }
+export const TONES = { good: 'text-good', warn: 'text-warn', bad: 'text-bad' }
+export type Judgement = { tone: keyof typeof TONES; title: string; text: string; missing: string[]; extra: string[] }
 
 const stuckOrFailed = ({ during }: Report) => during.slow + during.failed
 
@@ -24,5 +25,6 @@ export function judge(before: Report, after: Report): Judgement {
     return result('warn', 'Nobody waits, but it does something else', 'It does not leave the same tables or data behind as your change. Do not use it before you understand the differences below.')
   if (!wanted || !got)
     return result('warn', 'Nobody waits, but the result could not be checked', 'There was nothing to compare its tables and data with, so it may do something else than your change. Rehearse your change again, then try another version.')
-  return result('good', 'Same result, and nobody waits', `${was === 1 ? '1 request was' : `${count(was)} requests were`} held up or failed before, and none now. Both versions leave the same tables and the same data behind.`)
+  const better = before.verdict === 'FAILED' ? 'Your change did not go through. This one does, without holding anyone up.' : `${was === 1 ? '1 request was' : `${count(was)} requests were`} held up or failed before, and none now.`
+  return result('good', 'Same result, and nobody waits', `${better} Both versions leave the same tables and the same data behind.`)
 }
