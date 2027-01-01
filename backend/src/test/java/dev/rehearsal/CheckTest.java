@@ -85,7 +85,44 @@ class CheckTest {
 		assertThat(folder.resolve("comment.md")).doesNotExist();
 
 		Files.delete(folder.resolve("before/db/V1__orders.sql"));
-		assertThat(read().plan()).isNull();
+		assertThat(read()).extracting(Check.Change::plan, Check.Change::untested).containsOnlyNulls();
+	}
+
+	@Test
+	void leavesOutThePartThatUndoesAMigration() throws IOException {
+		for (String branch : new String[] { "before", "after" }) {
+			write(branch + "/db/V2__goose.sql", "-- +goose Up\nselect 2;\n\n-- +goose Down\ndrop table orders;\n");
+		}
+		write("after/db/V3__goose.sql", "-- +goose NO TRANSACTION\n-- +goose Up\nselect 3;\n-- +goose Down\ndrop table three;");
+		write("after/db/V4__dbmate.sql", "-- migrate:up\r\nselect 4;\r\n  -- migrate:down\r\ndrop table four; commit;\r\n");
+		write("after/db/V5__sql-migrate.sql", "-- +migrate Down\ndrop table five;\n-- +migrate Up\nselect 5;");
+
+		Plan plan = read().plan();
+
+		assertThat(plan.setup() + plan.migration()).contains("select 2", "insert into orders").doesNotContain("drop table");
+		assertThat(Sql.split(plan.migration())).map(sql -> sql.replaceAll("--.*\\R", "").strip())
+			.containsExactly("select 3", "begin", "select 4", "commit", "begin", "select 5", "commit");
+	}
+
+	@Test
+	void saysWhenNothingWasTested() throws IOException {
+		write("before/db/0001_first.py", "class Migration: pass");
+		write("after/db/0001_first.py", "class Migration: pass");
+		assertThat(Check.run(arguments(Map.of()))).isZero();
+		assertThat(folder.resolve("comment.md")).doesNotExist(); // nothing is new
+
+		write("after/db/0002_note.py", "class Migration: pass");
+		assertThat(Check.run(arguments(Map.of()))).isZero();
+		assertThat(folder.resolve("comment.md")).content()
+			.startsWith("<!-- migration-rehearsal -->\n## 🟡 Nothing was tested")
+			.contains("something else: 0002\\_note.py.");
+
+		Files.delete(folder.resolve("before/db/V1__orders.sql"));
+		assertThat(read().untested()).contains("no .sql files in db on the branch"); // V1 is new now, but the tables of 0001 are unknown
+
+		Files.delete(folder.resolve("after/db/V1__orders.sql"));
+		Files.delete(folder.resolve("after/db/0002_note.py"));
+		assertThat(read().untested()).contains("there are none in db");
 	}
 
 	@Test

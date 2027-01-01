@@ -58,6 +58,10 @@ final class Comment {
 		return MARKER + "## 🟡 The migration could not be rehearsed\n\n" + escape(message) + "\n";
 	}
 
+	static String untested(String why) {
+		return MARKER + "## 🟡 Nothing was tested\n\n" + escape(why) + "\n";
+	}
+
 	private static String chart(Report report) {
 		List<Point> timeline = report.timeline();
 		int size = Math.ceilDiv(timeline.size(), CHART_POINTS);

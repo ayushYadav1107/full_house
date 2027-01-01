@@ -26,12 +26,19 @@ final class Check {
 
 	/** Files that take a migration back. */
 	private static final Pattern UNDO = Pattern.compile("(.*\\.)?down\\.sql|U\\d.*");
+	/** Or the part of a file that does, as goose, dbmate and sql-migrate have it. It ends where a part to make the change begins. */
+	private static final Pattern UNDO_PART = Pattern.compile("^[ \t]*--[ \t]*(\\+goose|\\+migrate|migrate:)[ \t]*down\\b.*?"
+			+ "(?=^[ \t]*--[ \t]*(\\+goose|\\+migrate|migrate:)[ \t]*up\\b|\\z)", Pattern.CASE_INSENSITIVE | Pattern.MULTILINE | Pattern.DOTALL);
 	// ponytail: also finds these words in comments. Then the file runs without a transaction, which only shortens its locks.
-	private static final Pattern NO_TRANSACTION = Pattern.compile("\\b(concurrently|commit|vacuum)\\b", Pattern.CASE_INSENSITIVE);
+	private static final Pattern NO_TRANSACTION = Pattern.compile("\\b(concurrently|commit|vacuum|no ?transaction|transaction:false)\\b",
+			Pattern.CASE_INSENSITIVE);
 	private static final Pattern NUMBER = Pattern.compile("\\d+");
 
-	/** @param plan null if there is nothing to rehearse */
-	record Change(List<String> files, Plan plan) {
+	/**
+	 * @param plan null if there is nothing to rehearse
+	 * @param untested why there is nothing, if that may surprise somebody
+	 */
+	record Change(List<String> files, Plan plan, String untested) {
 	}
 
 	private Check() {
@@ -43,6 +50,11 @@ final class Check {
 		Path comment = Path.of(option(options, "comment"));
 		try {
 			Change change = read(options);
+			if (change.untested() != null) { // without a word about it, a passed check looks like a change that is safe
+				System.out.println("::warning::Nothing was tested. This check only reads .sql files."); // GitHub shows this at the top of the run
+				Files.writeString(comment, Comment.untested(change.untested()));
+				return 0;
+			}
 			if (change.plan() == null) {
 				System.out.println("There is no new migration to rehearse.");
 				return 0;
@@ -75,19 +87,23 @@ final class Check {
 		List<String> existing = migrations(before.resolve(folder));
 		List<String> added = migrations(after.resolve(folder)).stream().filter(file -> !existing.contains(file)).toList();
 		if (existing.isEmpty() || added.isEmpty()) { // the very first migration has no tables that anyone could be using
-			return new Change(added, null);
+			return new Change(added, null, untested(before.resolve(folder), after.resolve(folder), folder, existing, added));
 		}
 
 		String files = option(options, "files");
 		Path sql = (Files.isDirectory(before.resolve(files)) ? before : after).resolve(files);
-		String setup = join(before.resolve(folder), existing) + required(sql.resolve("seed.sql"), "It fills the tables with rows.");
+		StringBuilder tables = new StringBuilder();
+		for (String file : existing) {
+			tables.append(text(before.resolve(folder).resolve(file))).append("\n;\n");
+		}
+		String setup = tables + required(sql.resolve("seed.sql"), "It fills the tables with rows.");
 		String requests = required(sql.resolve("requests.sql"), "It holds what your app normally asks the database.");
 		String slow = Files.exists(sql.resolve("slow.sql")) ? Files.readString(sql.resolve("slow.sql")) : "";
 
 		// Migration tools run each file in a transaction of its own, so one flag for the whole change would not do.
 		StringBuilder change = new StringBuilder();
 		for (String file : added) {
-			String text = Files.readString(after.resolve(folder).resolve(file));
+			String text = text(after.resolve(folder).resolve(file));
 			change.append(NO_TRANSACTION.matcher(text).find() ? text + "\n;\n" : "begin;\n" + text + "\n;\ncommit;\n");
 		}
 		Plan plan = new Plan("Pull request", setup, change.toString(), requests, slow,
@@ -101,31 +117,49 @@ final class Check {
 					throw new RehearsalException(wrong.getPropertyPath() + " " + wrong.getMessage() + ".");
 				});
 		}
-		return new Change(added, plan);
+		return new Change(added, plan, null);
+	}
+
+	/** Null if it is clear that there is nothing to test: no new file, or the first migration of a new project. */
+	private static String untested(Path before, Path after, String folder, List<String> existing, List<String> added) throws IOException {
+		List<String> old = files(before).stream().filter(file -> !file.endsWith(".sql")).toList();
+		List<String> others = files(after).stream().filter(file -> !file.endsWith(".sql") && !old.contains(file)).toList();
+		if (!added.isEmpty()) {
+			return old.isEmpty() ? null : "There are no .sql files in " + folder + " on the branch this goes into, so its tables could not be created. "
+					+ "Add the SQL of the older migrations there first. Then new ones are tested.";
+		}
+		if (others.isEmpty() && !existing.isEmpty()) {
+			return null;
+		}
+		return "This check only reads .sql files, and " + (others.isEmpty() ? "there are none in " + folder
+				: "the new files in " + folder + " are something else: " + String.join(", ", others))
+				+ ". If your migrations are written in code, let your tool write the SQL of every one to a file there.";
 	}
 
 	/** In the order a migration tool runs them: 2 before 2.1 before 10, and Flyway's repeatable ones last. */
 	private static List<String> migrations(Path folder) throws IOException {
+		return files(folder).stream()
+			.filter(file -> file.endsWith(".sql") && !UNDO.matcher(file.substring(file.lastIndexOf('/') + 1)).matches())
+			.sorted(Comparator.comparing((String file) -> file.startsWith("R__"))
+				.thenComparing(file -> NUMBER.matcher(file.replace("__", " "))
+					.replaceAll(number -> "0".repeat(Math.max(0, 30 - number.group().length())) + number.group())))
+			.toList();
+	}
+
+	private static List<String> files(Path folder) throws IOException {
 		if (!Files.isDirectory(folder)) {
 			return List.of();
 		}
 		try (Stream<Path> files = Files.walk(folder)) {
 			return files.filter(file -> Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
-				.filter(file -> file.toString().endsWith(".sql") && !UNDO.matcher(file.getFileName().toString()).matches())
 				.map(file -> folder.relativize(file).toString().replace('\\', '/'))
-				.sorted(Comparator.comparing((String file) -> file.startsWith("R__"))
-					.thenComparing(file -> NUMBER.matcher(file.replace("__", " "))
-						.replaceAll(number -> "0".repeat(Math.max(0, 30 - number.group().length())) + number.group())))
+				.sorted()
 				.toList();
 		}
 	}
 
-	private static String join(Path folder, List<String> files) throws IOException {
-		StringBuilder all = new StringBuilder();
-		for (String file : files) {
-			all.append(Files.readString(folder.resolve(file))).append("\n;\n");
-		}
-		return all.toString();
+	private static String text(Path migration) throws IOException {
+		return UNDO_PART.matcher(Files.readString(migration)).replaceAll("");
 	}
 
 	private static String required(Path file, String why) throws IOException {
