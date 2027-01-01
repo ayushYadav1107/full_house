@@ -14,9 +14,9 @@ const verdictOf = ({ result }: Upgrade) => (result.includes('blocks') ? 'BLOCKS'
 /** Fifteen upgrades of real projects, from the findings folder: npm run findings. */
 export default function Upgrades() {
   useEffect(() => {
-    document.title = 'Real upgrades · Migration Rehearsal'
+    document.title = 'Real upgrades · Full House'
     return () => {
-      document.title = 'Migration Rehearsal'
+      document.title = 'Full House'
     }
   }, [])
 

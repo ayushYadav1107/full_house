@@ -27,7 +27,7 @@ export default function Home() {
             </div>
             <div>
               <p className="text-lg text-pretty text-muted">
-                Migration Rehearsal runs your database change on a throwaway PostgreSQL while requests keep arriving, so you find out before your users do.
+                Your tests run in an empty house. Here your database change runs in front of a full one: a throwaway PostgreSQL, while requests keep arriving.
               </p>
               <div className="mt-5 flex items-center justify-between gap-6">
                 <a href="#new" className="button-main">{recorded ? 'Try your own SQL' : 'Rehearse a change'}</a>

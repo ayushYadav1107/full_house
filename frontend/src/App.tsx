@@ -3,6 +3,7 @@ import { recorded, SOURCE, type Plan } from './api.ts'
 import { examples } from './examples.ts'
 import ForecastPage from './ForecastPage.tsx'
 import Home from './Home.tsx'
+import HowItWorks from './HowItWorks.tsx'
 import NewPlan from './NewPlan.tsx'
 import Result from './Result.tsx'
 import Sticker from './Sticker.tsx'
@@ -11,7 +12,7 @@ import Upgrades from './Upgrades.tsx'
 const address = () => location.hash.slice(1)
 const saved = (name: string): Plan => JSON.parse(sessionStorage.getItem(name) ?? 'null') ?? examples[0]
 
-/** Five pages: the home page, #new, #forecast, #upgrades, and #<id> for one rehearsal. Results can be bookmarked and Back works. */
+/** Six pages: the home page, #new, #forecast, #upgrades, #how-it-works, and #<id> for one rehearsal. Results can be bookmarked and Back works. */
 export default function App() {
   const [page, setPage] = useState(address)
   useEffect(() => {
@@ -47,16 +48,17 @@ export default function App() {
           <a href="#new" className="font-medium underline underline-offset-4">try your own SQL</a>: you get a forecast, and a safer version if it needs one.
         </p>
       )}
-      <header className={['', 'upgrades'].includes(page) ? 'scheme-dark bg-paper text-ink' : 'border-b border-rule'}>
+      <header className={['', 'upgrades', 'how-it-works'].includes(page) ? 'scheme-dark bg-paper text-ink' : 'border-b border-rule'}>
         <div className="page flex items-center justify-between gap-4 py-4">
           <a href="#" className="logo flex items-center gap-2.5 text-lg font-bold tracking-tight">
             <svg viewBox="0 0 24 24" aria-hidden className="size-6">
               <path d="M2 5h4M4 10h16M7 15h13M10 20h10" className="fill-none stroke-stuck stroke-3" />
               <path d="M2 5h4" className="stroke-flow stroke-3" />
             </svg>
-            Migration Rehearsal
+            Full House
           </a>
           <nav className="flex items-center gap-4 text-sm font-medium">
+            <a href="#how-it-works" aria-current={page === 'how-it-works' ? 'page' : undefined} className="underline-offset-4 hover:underline aria-[current]:underline max-sm:hidden">How it works</a>
             <a href="#upgrades" aria-current={page === 'upgrades' ? 'page' : undefined} className="underline-offset-4 hover:underline aria-[current]:underline max-sm:hidden">Real upgrades</a>
             {recorded && <a href={SOURCE} className="underline-offset-4 hover:underline max-sm:hidden">GitHub</a>}
             <a href="#new" aria-current={page === 'new' ? 'page' : undefined} className="button-quiet aria-[current]:border-action">{recorded ? 'Try your SQL' : 'New rehearsal'}</a>
@@ -74,6 +76,8 @@ export default function App() {
               <ForecastPage plan={tried} onEdit={(plan) => go('new', plan)} />
             ) : page === 'upgrades' ? (
               <Upgrades />
+            ) : page === 'how-it-works' ? (
+              <HowItWorks />
             ) : (
               <Result id={page} onEdit={(plan) => go('new', plan)} />
             )}
@@ -93,6 +97,7 @@ function Footer() {
           <p className="text-2xl font-bold tracking-tight">Break it here, not in production.</p>
           <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
             <a href={SOURCE} className="underline-offset-4 hover:underline">Source on GitHub</a>
+            <a href="#how-it-works" className="underline-offset-4 hover:underline">How it works</a>
             <a href="#upgrades" className="underline-offset-4 hover:underline">Real upgrades</a>
             <a href={SOURCE.replace(/\/[^/]+$/, '')} className="underline-offset-4 hover:underline">Made by Ayush Yadav</a>
           </p>

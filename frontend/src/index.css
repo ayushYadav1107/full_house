@@ -171,6 +171,34 @@
     left: 0;
   }
 }
+/* Requests on their way to a table, in the order of --i. They get through, or stop behind each other. */
+@utility passes {
+  left: calc(var(--i) * 7.2% + 2%);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: passes 3.2s linear infinite;
+    animation-delay: calc(var(--i) * -0.229s);
+  }
+}
+@keyframes passes {
+  from {
+    left: -1rem;
+  }
+  to {
+    left: 100%;
+  }
+}
+@utility queues {
+  left: calc(100% - 5.25rem - var(--i) * 1rem);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: queues 700ms cubic-bezier(0.3, 0.6, 0.4, 1) both;
+    animation-delay: calc(var(--i) * 0.229s);
+  }
+}
+@keyframes queues {
+  from {
+    left: -1rem;
+  }
+}
 @utility tape {
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {

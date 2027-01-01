@@ -128,7 +128,7 @@ function Found({ forecast: { report, requests, sure }, plan, onEdit }: { forecas
         <h2>How far to trust this</h2>
         <p className="mt-2 max-w-[75ch] text-pretty">
           Your change really ran, in a PostgreSQL inside this tab, and nothing you typed was sent anywhere. Only one connection fits in there, so who would have waited is calculated from the locks it took.
-          For <a href={`${SOURCE}/blob/main/findings/README.md#can-it-be-predicted-in-a-browser`} className="underline underline-offset-4">15 upgrades of real projects</a> it gave the right answer 14 times, and after a correction all 15 times.
+          For <a href={`${SOURCE}/blob/main/findings/forecast.md`} className="underline underline-offset-4">15 upgrades of real projects</a> it gave the right answer 14 times, and after a correction all 15 times.
           Its times were up to six times too long, or three times too short, and it cannot see waits for a busy disk.
         </p>
         <a href={`${SOURCE}#run-it`} className="button-quiet mt-5">Measure it for real on your computer</a>
@@ -162,8 +162,8 @@ function Advice({ report, sure }: { report: Report; sure: boolean }) {
   const advice: ReactNode[] = []
   const link = (to: string, text: string) => <a href={SOURCE + to} className="underline underline-offset-4">{text}</a>
   if (report.during.failed) advice.push('First release a version of your app that works with the old and the new tables. Then make this change.')
-  if (report.verdict === 'FAILED' && report.waitedForLockMs) advice.push(<>Giving up is right, because nobody has to wait. Now let it try again until it works: {link('#when-a-change-has-to-wait', 'copy the loop that does this')}.</>)
-  else if (report.during.slow && report.waitedForLockMs > (report.locks[0]?.heldMs ?? 0)) advice.push(<>Do not let the change wait in line. Give up after a moment and try again: {link('#when-a-change-has-to-wait', 'copy the loop that does this')}.</>)
+  if (report.verdict === 'FAILED' && report.waitedForLockMs) advice.push(<>Giving up is right, because nobody has to wait. Now let it try again until it works: {link('/blob/main/docs/locks.md#when-a-change-has-to-wait', 'copy the loop that does this')}.</>)
+  else if (report.during.slow && report.waitedForLockMs > (report.locks[0]?.heldMs ?? 0)) advice.push(<>Do not let the change wait in line. Give up after a moment and try again: {link('/blob/main/docs/locks.md#when-a-change-has-to-wait', 'copy the loop that does this')}.</>)
   else if (report.during.slow && report.locks[0]?.mode === 'ROWS') advice.push('Change the rows in small steps, each in a transaction of its own. Then nobody waits longer than one step.')
   else if (report.during.slow) advice.push(<>The change keeps others out of the table for as long as it takes. Add indexes with <code className="font-mono text-sm">CREATE INDEX CONCURRENTLY</code>. To fill or change a column, add a new one and fill it in small steps, {link('/blob/main/findings/umami/safer/v2.11.0-safer.sql', 'like this')}.</>)
   return advice.length > 0 && (

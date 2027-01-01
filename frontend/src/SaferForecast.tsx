@@ -81,7 +81,7 @@ function Answer({ plan, report, onEdit, onStop }: Props & { onStop: () => void }
           </ul>
           <Comparison name="The safer one" before={report} after={forecast.report} />
           <p className="mt-3 text-sm text-pretty text-muted">
-            Both are forecasts, and the tables and rows were compared on copies with at most 1,000 rows. I also <a href={`${SOURCE}/blob/main/findings/README.md#safer-versions-without-ai`} className="text-ink underline underline-offset-4">measured eight changes that were rewritten like this</a>: nobody was stuck.
+            Both are forecasts, and the tables and rows were compared on copies with at most 1,000 rows. I also <a href={`${SOURCE}/blob/main/findings/safer-versions.md`} className="text-ink underline underline-offset-4">measured eight changes that were rewritten like this</a>: nobody was stuck.
           </p>
         </div>
       </div>

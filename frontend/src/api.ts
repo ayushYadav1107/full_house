@@ -64,7 +64,7 @@ export type Summary = {
 
 /** The public website has no server (vite --mode demo). It shows these recordings of real runs instead of running new ones. */
 export const recorded = import.meta.env.MODE === 'demo'
-export const SOURCE = 'https://github.com/ayushYadav1107/migration_rehearsal'
+export const SOURCE = 'https://github.com/ayushYadav1107/full-house'
 export const recordings = file as (Rehearsal & { report: Report })[]
 const everyRecording = recordings.flatMap((run) => (run.suggestion ? [run, run.suggestion] : [run]))
 

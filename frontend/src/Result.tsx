@@ -21,9 +21,9 @@ export default function Result({ id, onEdit }: { id: string; onEdit: (plan: Plan
   })
   const name = data?.plan.name
   useEffect(() => {
-    if (name) document.title = `${name} · Migration Rehearsal`
+    if (name) document.title = `${name} · Full House`
     return () => {
-      document.title = 'Migration Rehearsal'
+      document.title = 'Full House'
     }
   }, [name])
 
