@@ -119,8 +119,8 @@ branch, rehearses the new migration under traffic, and comments with the result.
 
 ```mermaid
 flowchart LR
-    PR([Pull request]) --> NEW{Adds a<br/>migration?}
-    NEW -- no --> SKIP[Nothing to do]
+    PR([Pull request]) --> NEW{Adds a .sql<br/>migration?}
+    NEW -- no --> SKIP["Nothing to test.<br/>🟡 Warns if other files<br/>were added"] --> PASS
     NEW -- yes --> BUILD[Build the database<br/>of the main branch] --> RUN[Run the new migration<br/>under traffic]
     RUN --> OK["🟢 Nobody notices<br/>🟡 Slower, without a lock"] --> PASS([Check passes])
     RUN --> BAD["🔴 Blocks users<br/>🔴 Breaks the app<br/>🟡 Does not go through"] --> FAIL([Check fails])
@@ -141,10 +141,10 @@ Any pull request that adds a migration for **PostgreSQL** as a plain **`.sql` fi
 | Your project | Works? | |
 | --- | :---: | --- |
 | Flyway, Prisma, Drizzle, golang-migrate | ✅ | Set `migrations` to their folder. Files that undo a migration are skipped |
+| goose, dbmate | ✅ | Both keep up and down in one file. Only the part that goes up is run |
 | Plain numbered `.sql` files | ✅ | They run in the order of the numbers in their names |
 | A pull request without a new migration | ✅ | Nothing to rehearse, so the check passes. Changes to old files are ignored |
-| goose, and others that keep up and down in one file | ❌ | The check would run both parts |
-| Migrations in code, such as Django | ❌ | **The check passes without testing anything**, because it only sees `.sql` files. Let your tool write the SQL to a file first |
+| Migrations in code, such as Django | ❌ | The check only reads `.sql` files. It passes, but warns in a comment that **nothing was tested**. Let your tool write the SQL of every migration to a file |
 | Another database, such as MySQL | ❌ | The change runs on PostgreSQL 18, which does not understand its SQL |
 | Extensions that PostgreSQL does not come with, such as `vector` | ❌ | The change does not go through. Included ones such as `pgcrypto` work |
 
@@ -187,7 +187,8 @@ jobs:
 <summary><b>Good to know</b></summary>
 
 - [`action.yml`](action.yml) lists the other settings.
-- Each migration runs in its own transaction, unless the file uses `CONCURRENTLY`, `COMMIT` or `VACUUM`.
+- Each migration runs in its own transaction, unless the file uses `CONCURRENTLY`, `COMMIT` or `VACUUM`, or asks for no
+  transaction the way goose and dbmate do.
 - Your three files are read from the main branch, because that is what is running while the migration is made.
 - On pull requests from forks, GitHub does not allow a comment. The result is on the summary page of the run instead.
 - Every run builds the action from source first, which adds some time.
