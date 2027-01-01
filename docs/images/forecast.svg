@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-labelledby="t d">
+<title id="t">How the forecast works</title>
+<desc id="d">Step 1: the change runs alone and holds a lock on orders for 385 milliseconds. Step 2: traffic is played against that lock at three speeds: twice as fast: 0 requests stuck, like your device: 0 requests stuck, half as fast: 34 requests stuck. Step 3: the three do not agree, so it is too close to call.</desc>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;fill:#e7f1ee}
+.h{font-size:17px;font-weight:600} .s{font-size:14px;fill:#a4bab5} .n{font-size:20px;font-weight:700}
+.box{fill:#0b2724;stroke:#28433f;stroke-width:1.5} .arrow{fill:none;stroke:#64817c;stroke-width:2}
+.flow{stroke:#52b9a7} .stuck{stroke:#fb5c3d} .opt{stroke-dasharray:5 5}
+@media (prefers-reduced-motion:reduce){.dot{display:none}}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64817c"/></marker><marker id="f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#52b9a7"/></marker><marker id="r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fb5c3d"/></marker><pattern id="wait" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#0b2724"/><rect width="4" height="9" fill="#fb5c3d"/></pattern></defs>
+<rect width="960" height="430" rx="18" fill="#051a18"/>
+<text class="h" x="32" y="52"><tspan fill="#52b9a7">1</tspan>  Run it alone, and note the locks</text>
+<rect class="box" x="32" y="72" width="270" height="196" rx="10"/>
+<text class="s" x="50" y="104" style="font-family:Consolas,Menlo,monospace;font-size:12.5px;fill:#e7f1ee">create index on orders (status, id)</text>
+<text class="s" x="50" y="138">locked orders</text>
+<rect x="50" y="148" width="234" height="22" rx="4" fill="#fb5c3d"/>
+<text class="h" x="50" y="194">SHARE, for 385 ms</text>
+<text class="s" x="50" y="228">Who waited? Nobody: in a</text>
+<text class="s" x="50" y="247">browser there is nobody else.</text>
+<text class="h" x="346" y="52"><tspan fill="#52b9a7">2</tspan>  Play 200 requests a second against them, three times</text>
+<path class="arrow " d="M302 170H342" marker-end="url(#a)"/>
+<rect class="box" x="346" y="72" width="186" height="196" rx="10"/><text class="s" x="360" y="98">Twice as fast</text>
+<polygon points="360.0,220 360.0,220.0 363.4,220.0 366.7,220.0 370.1,220.0 373.4,220.0 376.8,220.0 380.2,220.0 383.5,220.0 386.9,220.0 390.3,220.0 393.6,220.0 397.0,220.0 400.3,220.0 403.7,220.0 407.1,220.0 410.4,220.0 413.8,220.0 417.1,220.0 420.5,220.0 423.9,220.0 427.2,220.0 430.6,212.5 434.0,220.0 437.3,220.0 440.7,220.0 444.0,220.0 447.4,220.0 450.8,220.0 454.1,220.0 457.5,220.0 460.9,220.0 464.2,220.0 467.6,220.0 470.9,220.0 474.3,220.0 477.7,220.0 481.0,220.0 484.4,220.0 487.7,220.0 491.1,220.0 494.5,220.0 497.8,220.0 497.8,220" fill="#52b9a7" opacity=".28"/><polyline points="360.0,220.0 363.4,220.0 366.7,220.0 370.1,220.0 373.4,220.0 376.8,220.0 380.2,220.0 383.5,220.0 386.9,220.0 390.3,220.0 393.6,220.0 397.0,220.0 400.3,220.0 403.7,220.0 407.1,220.0 410.4,220.0 413.8,220.0 417.1,220.0 420.5,220.0 423.9,220.0 427.2,220.0 430.6,212.5 434.0,220.0 437.3,220.0 440.7,220.0 444.0,220.0 447.4,220.0 450.8,220.0 454.1,220.0 457.5,220.0 460.9,220.0 464.2,220.0 467.6,220.0 470.9,220.0 474.3,220.0 477.7,220.0 481.0,220.0 484.4,220.0 487.7,220.0 491.1,220.0 494.5,220.0 497.8,220.0" fill="none" stroke="#52b9a7" stroke-width="2"/><path d="M360 220H518" stroke="#64817c"/><circle cx="366" cy="245" r="5.5" fill="#52b9a7"/><text class="h" x="379" y="250">Nobody stuck</text>
+<path class="arrow " d="M439.0 272V312" marker-end="url(#a)"/>
+<rect class="box" x="544" y="72" width="186" height="196" rx="10"/><text class="s" x="558" y="98">Like your device</text>
+<polygon points="558.0,220 558.0,220.0 561.4,220.0 564.7,220.0 568.1,220.0 571.4,220.0 574.8,220.0 578.2,220.0 581.5,220.0 584.9,220.0 588.3,220.0 591.6,220.0 595.0,220.0 598.3,220.0 601.7,220.0 605.1,220.0 608.4,220.0 611.8,220.0 615.1,220.0 618.5,220.0 621.9,220.0 625.2,220.0 628.6,212.5 632.0,205.1 635.3,190.2 638.7,220.0 642.0,220.0 645.4,220.0 648.8,220.0 652.1,220.0 655.5,220.0 658.9,220.0 662.2,220.0 665.6,220.0 668.9,220.0 672.3,220.0 675.7,220.0 679.0,220.0 682.4,220.0 685.7,220.0 689.1,220.0 692.5,220.0 695.8,220.0 699.2,220.0 702.6,220.0 702.6,220" fill="#52b9a7" opacity=".28"/><polyline points="558.0,220.0 561.4,220.0 564.7,220.0 568.1,220.0 571.4,220.0 574.8,220.0 578.2,220.0 581.5,220.0 584.9,220.0 588.3,220.0 591.6,220.0 595.0,220.0 598.3,220.0 601.7,220.0 605.1,220.0 608.4,220.0 611.8,220.0 615.1,220.0 618.5,220.0 621.9,220.0 625.2,220.0 628.6,212.5 632.0,205.1 635.3,190.2 638.7,220.0 642.0,220.0 645.4,220.0 648.8,220.0 652.1,220.0 655.5,220.0 658.9,220.0 662.2,220.0 665.6,220.0 668.9,220.0 672.3,220.0 675.7,220.0 679.0,220.0 682.4,220.0 685.7,220.0 689.1,220.0 692.5,220.0 695.8,220.0 699.2,220.0 702.6,220.0" fill="none" stroke="#52b9a7" stroke-width="2"/><path d="M558 220H716" stroke="#64817c"/><circle cx="564" cy="245" r="5.5" fill="#52b9a7"/><text class="h" x="577" y="250">Nobody stuck</text>
+<path class="arrow " d="M637.0 272V312" marker-end="url(#a)"/>
+<rect class="box" x="742" y="72" width="186" height="196" rx="10"/><text class="s" x="756" y="98">Half as fast</text>
+<polygon points="756.0,220 756.0,220.0 759.4,220.0 762.7,220.0 766.1,220.0 769.4,220.0 772.8,220.0 776.2,220.0 779.5,220.0 782.9,220.0 786.3,220.0 789.6,220.0 793.0,220.0 796.3,220.0 799.7,220.0 803.1,220.0 806.4,220.0 809.8,220.0 813.1,220.0 816.5,220.0 819.9,220.0 823.2,220.0 826.6,213.3 830.0,205.8 833.3,191.7 836.7,176.7 840.0,161.8 843.4,146.9 846.8,132.0 850.1,220.0 853.5,220.0 856.9,220.0 860.2,220.0 863.6,220.0 866.9,220.0 870.3,220.0 873.7,220.0 877.0,220.0 880.4,220.0 883.7,220.0 887.1,220.0 890.5,220.0 893.8,220.0 897.2,220.0 900.6,220.0 903.9,220.0 907.3,220.0 910.6,220.0 914.0,220.0 914.0,220" fill="#fb5c3d" opacity=".28"/><polyline points="756.0,220.0 759.4,220.0 762.7,220.0 766.1,220.0 769.4,220.0 772.8,220.0 776.2,220.0 779.5,220.0 782.9,220.0 786.3,220.0 789.6,220.0 793.0,220.0 796.3,220.0 799.7,220.0 803.1,220.0 806.4,220.0 809.8,220.0 813.1,220.0 816.5,220.0 819.9,220.0 823.2,220.0 826.6,213.3 830.0,205.8 833.3,191.7 836.7,176.7 840.0,161.8 843.4,146.9 846.8,132.0 850.1,220.0 853.5,220.0 856.9,220.0 860.2,220.0 863.6,220.0 866.9,220.0 870.3,220.0 873.7,220.0 877.0,220.0 880.4,220.0 883.7,220.0 887.1,220.0 890.5,220.0 893.8,220.0 897.2,220.0 900.6,220.0 903.9,220.0 907.3,220.0 910.6,220.0 914.0,220.0" fill="none" stroke="#fb5c3d" stroke-width="2"/><path d="M756 220H914" stroke="#64817c"/><circle cx="762" cy="245" r="5.5" fill="#fb5c3d"/><text class="h" x="775" y="250">34 stuck</text>
+<path class="arrow " d="M835.0 272V312" marker-end="url(#a)"/>
+<rect x="346" y="316" width="582" height="74" rx="10" fill="#f1bf5b" fill-opacity=".14" stroke="#f1bf5b" stroke-width="2"/>
+<text class="h" x="366" y="347"><tspan fill="#52b9a7">3</tspan>  Do they agree?</text>
+<text class="s" x="366" y="372">No, so the page says “too close to call” instead of guessing.</text>
+<text class="s" x="32" y="347">A real forecast, calculated</text>
+<text class="s" x="32" y="366">with 1,000,000 rows.</text>
+</svg>

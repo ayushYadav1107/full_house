@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 546" role="img" aria-labelledby="t d">
+<title id="t">Who has to wait for which change</title>
+<desc id="d">Add a column: reading waits, writing waits, a few milliseconds; Change the type of a column: reading waits, writing waits, until every row is written again; Add an index: reading goes on, writing waits, until the index is built; Add an index concurrently: reading goes on, writing goes on, until the index is built; Add a rule: reading waits, writing waits, until every row is checked; Check a rule afterwards: reading goes on, writing goes on, until every row is checked; Update every row: reading goes on, writing waits, until the last row is done.</desc>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;fill:#e7f1ee}
+.h{font-size:17px;font-weight:600} .s{font-size:14px;fill:#a4bab5} .n{font-size:20px;font-weight:700}
+.box{fill:#0b2724;stroke:#28433f;stroke-width:1.5} .arrow{fill:none;stroke:#64817c;stroke-width:2}
+.flow{stroke:#52b9a7} .stuck{stroke:#fb5c3d} .opt{stroke-dasharray:5 5}
+@media (prefers-reduced-motion:reduce){.dot{display:none}}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64817c"/></marker><marker id="f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#52b9a7"/></marker><marker id="r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fb5c3d"/></marker><pattern id="wait" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#0b2724"/><rect width="4" height="9" fill="#fb5c3d"/></pattern></defs>
+<rect width="960" height="546" rx="18" fill="#051a18"/>
+<text class="n" x="32" y="48">The change</text>
+<text class="n" x="372" y="48">Reading</text>
+<text class="n" x="580" y="48">Writing</text>
+<text class="n" x="790" y="48">How long</text>
+<path d="M32 72H928" stroke="#28433f" stroke-width="1"/><text class="h" x="32" y="98">Add a column</text><text class="s" x="32" y="117" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">ACCESS EXCLUSIVE</text>
+<rect x="372" y="86" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="490" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="475" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="460" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="445" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="430" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="415" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="400" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="385" cy="101" r="5.5" fill="#fb5c3d"/>
+<rect x="502" y="86" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<rect x="580" y="86" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="698" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="683" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="668" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="653" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="638" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="623" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="608" cy="101" r="5.5" fill="#fb5c3d"/>
+<circle cx="593" cy="101" r="5.5" fill="#fb5c3d"/>
+<rect x="710" y="86" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<text class="s" x="790" y="106">A few milliseconds</text>
+<path d="M32 130H928" stroke="#28433f" stroke-width="1"/><text class="h" x="32" y="156">Change the type of a column</text><text class="s" x="32" y="175" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">ACCESS EXCLUSIVE</text>
+<rect x="372" y="144" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="490" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="475" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="460" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="445" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="430" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="415" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="400" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="385" cy="159" r="5.5" fill="#fb5c3d"/>
+<rect x="502" y="144" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<rect x="580" y="144" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="698" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="683" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="668" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="653" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="638" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="623" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="608" cy="159" r="5.5" fill="#fb5c3d"/>
+<circle cx="593" cy="159" r="5.5" fill="#fb5c3d"/>
+<rect x="710" y="144" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<text class="s" x="790" y="155">Until every row</text>
+<text class="s" x="790" y="173">is written again</text>
+<path d="M32 188H928" stroke="#28433f" stroke-width="1"/><text class="h" x="32" y="214">Add an index</text><text class="s" x="32" y="233" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">SHARE</text>
+<rect x="372" y="202" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="385" cy="217" r="5.5" fill="#52b9a7"/><circle cx="410" cy="217" r="5.5" fill="#52b9a7"/><circle cx="435" cy="217" r="5.5" fill="#52b9a7"/><circle cx="460" cy="217" r="5.5" fill="#52b9a7"/><circle cx="485" cy="217" r="5.5" fill="#52b9a7"/><circle cx="510" cy="217" r="5.5" fill="#52b9a7"/><path d="M528 212l6 5l-6 5" fill="none" stroke="#52b9a7" stroke-width="2.5"/>
+<rect x="580" y="202" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="698" cy="217" r="5.5" fill="#fb5c3d"/>
+<circle cx="683" cy="217" r="5.5" fill="#fb5c3d"/>
+<circle cx="668" cy="217" r="5.5" fill="#fb5c3d"/>
+<circle cx="653" cy="217" r="5.5" fill="#fb5c3d"/>
+<circle cx="638" cy="217" r="5.5" fill="#fb5c3d"/>
+<circle cx="623" cy="217" r="5.5" fill="#fb5c3d"/>
+<circle cx="608" cy="217" r="5.5" fill="#fb5c3d"/>
+<circle cx="593" cy="217" r="5.5" fill="#fb5c3d"/>
+<rect x="710" y="202" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<text class="s" x="790" y="213">Until the index</text>
+<text class="s" x="790" y="231">is built</text>
+<path d="M32 246H928" stroke="#28433f" stroke-width="1"/><text class="h" x="32" y="272">Add an index concurrently</text><text class="s" x="32" y="291" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">SHARE UPDATE EXCLUSIVE</text>
+<rect x="372" y="260" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="385" cy="275" r="5.5" fill="#52b9a7"/><circle cx="410" cy="275" r="5.5" fill="#52b9a7"/><circle cx="435" cy="275" r="5.5" fill="#52b9a7"/><circle cx="460" cy="275" r="5.5" fill="#52b9a7"/><circle cx="485" cy="275" r="5.5" fill="#52b9a7"/><circle cx="510" cy="275" r="5.5" fill="#52b9a7"/><path d="M528 270l6 5l-6 5" fill="none" stroke="#52b9a7" stroke-width="2.5"/>
+<rect x="580" y="260" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="593" cy="275" r="5.5" fill="#52b9a7"/><circle cx="618" cy="275" r="5.5" fill="#52b9a7"/><circle cx="643" cy="275" r="5.5" fill="#52b9a7"/><circle cx="668" cy="275" r="5.5" fill="#52b9a7"/><circle cx="693" cy="275" r="5.5" fill="#52b9a7"/><circle cx="718" cy="275" r="5.5" fill="#52b9a7"/><path d="M736 270l6 5l-6 5" fill="none" stroke="#52b9a7" stroke-width="2.5"/>
+<text class="s" x="790" y="271">Until the index</text>
+<text class="s" x="790" y="289">is built</text>
+<path d="M32 304H928" stroke="#28433f" stroke-width="1"/><text class="h" x="32" y="330">Add a rule</text><text class="s" x="32" y="349" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">ACCESS EXCLUSIVE</text>
+<rect x="372" y="318" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="490" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="475" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="460" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="445" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="430" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="415" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="400" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="385" cy="333" r="5.5" fill="#fb5c3d"/>
+<rect x="502" y="318" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<rect x="580" y="318" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="698" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="683" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="668" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="653" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="638" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="623" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="608" cy="333" r="5.5" fill="#fb5c3d"/>
+<circle cx="593" cy="333" r="5.5" fill="#fb5c3d"/>
+<rect x="710" y="318" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<text class="s" x="790" y="329">Until every row</text>
+<text class="s" x="790" y="347">is checked</text>
+<path d="M32 362H928" stroke="#28433f" stroke-width="1"/><text class="h" x="32" y="388">Check a rule afterwards</text><text class="s" x="32" y="407" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">SHARE UPDATE EXCLUSIVE</text>
+<rect x="372" y="376" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="385" cy="391" r="5.5" fill="#52b9a7"/><circle cx="410" cy="391" r="5.5" fill="#52b9a7"/><circle cx="435" cy="391" r="5.5" fill="#52b9a7"/><circle cx="460" cy="391" r="5.5" fill="#52b9a7"/><circle cx="485" cy="391" r="5.5" fill="#52b9a7"/><circle cx="510" cy="391" r="5.5" fill="#52b9a7"/><path d="M528 386l6 5l-6 5" fill="none" stroke="#52b9a7" stroke-width="2.5"/>
+<rect x="580" y="376" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="593" cy="391" r="5.5" fill="#52b9a7"/><circle cx="618" cy="391" r="5.5" fill="#52b9a7"/><circle cx="643" cy="391" r="5.5" fill="#52b9a7"/><circle cx="668" cy="391" r="5.5" fill="#52b9a7"/><circle cx="693" cy="391" r="5.5" fill="#52b9a7"/><circle cx="718" cy="391" r="5.5" fill="#52b9a7"/><path d="M736 386l6 5l-6 5" fill="none" stroke="#52b9a7" stroke-width="2.5"/>
+<text class="s" x="790" y="387">Until every row</text>
+<text class="s" x="790" y="405">is checked</text>
+<path d="M32 420H928" stroke="#28433f" stroke-width="1"/><text class="h" x="32" y="446">Update every row</text><text class="s" x="32" y="465" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">ROW EXCLUSIVE</text>
+<rect x="372" y="434" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="385" cy="449" r="5.5" fill="#52b9a7"/><circle cx="410" cy="449" r="5.5" fill="#52b9a7"/><circle cx="435" cy="449" r="5.5" fill="#52b9a7"/><circle cx="460" cy="449" r="5.5" fill="#52b9a7"/><circle cx="485" cy="449" r="5.5" fill="#52b9a7"/><circle cx="510" cy="449" r="5.5" fill="#52b9a7"/><path d="M528 444l6 5l-6 5" fill="none" stroke="#52b9a7" stroke-width="2.5"/>
+<rect x="580" y="434" width="176" height="30" rx="7" fill="#0b2724"/>
+<circle cx="698" cy="449" r="5.5" fill="#fb5c3d"/>
+<circle cx="683" cy="449" r="5.5" fill="#fb5c3d"/>
+<circle cx="668" cy="449" r="5.5" fill="#fb5c3d"/>
+<circle cx="653" cy="449" r="5.5" fill="#fb5c3d"/>
+<circle cx="638" cy="449" r="5.5" fill="#fb5c3d"/>
+<circle cx="623" cy="449" r="5.5" fill="#fb5c3d"/>
+<circle cx="608" cy="449" r="5.5" fill="#fb5c3d"/>
+<circle cx="593" cy="449" r="5.5" fill="#fb5c3d"/>
+<rect x="710" y="434" width="8" height="30" fill="url(#wait)" stroke="#fb5c3d" stroke-width="1"/>
+<text class="s" x="790" y="445">Until the last</text>
+<text class="s" x="790" y="463">row is done</text>
+<path d="M32 478H928" stroke="#28433f" stroke-width="1"/><circle cx="38" cy="508" r="5.5" fill="#52b9a7"/><text class="s" x="50" y="513">gets through</text><circle cx="152" cy="508" r="5.5" fill="#fb5c3d"/><text class="s" x="164" y="513">waits. When updating rows, only whoever wants to change a row that the update has already touched.</text>
+</svg>

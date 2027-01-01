@@ -79,7 +79,7 @@ while read -r name old new; do
     awk -v at="$old" '/^--- / { on = 1; for (i = 2; i < NF; i++) if ($i == "from" && at < $(i + 1) + 0 || $i == "until" && at > $(i + 1) + 0) on = 0; next }
       NR == 1 { on = 1 } on' "$file" > "$work/before/rehearsal/${file##*/}"
   done
-  java -jar ../backend/build/libs/migration-rehearsal-*[0-9].jar check --before="$work/before" --after="$work/after" \
+  java -jar ../backend/build/libs/full-house-*[0-9].jar check --before="$work/before" --after="$work/after" \
     --migrations=migrations --files=rehearsal --rows="${ROWS:-1000000}" --requests-per-second=200 --slow-seconds=0 \
     --comment="$project/$name.md" ${PLANS:+--plan="$work/$name.json"} < /dev/null || true # a red result is a result
 done <<< "$upgrades"

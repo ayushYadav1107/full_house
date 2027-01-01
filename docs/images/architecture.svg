@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" role="img" aria-labelledby="t d">
-<title id="t">Architecture of Migration Rehearsal</title>
+<title id="t">How Full House is built</title>
 <desc id="d">A pull request or the app on your computer hands a change to the rehearsal engine. The engine starts a throwaway PostgreSQL, sends requests to it, runs the change and watches the locks. Plans and reports are saved in another PostgreSQL. An AI model can suggest a safer version. The website does without all of this: it runs PostgreSQL inside the browser and gives a forecast.</desc>
 <style>
 text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;fill:#e7f1ee}
@@ -10,13 +10,15 @@ text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Aria
 </style>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64817c"/></marker><marker id="f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#52b9a7"/></marker><marker id="r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fb5c3d"/></marker><pattern id="wait" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#0b2724"/><rect width="4" height="9" fill="#fb5c3d"/></pattern></defs>
 <rect width="960" height="700" rx="18" fill="#051a18"/>
+<defs><radialGradient id="stage" cx="830" cy="236" r="210" gradientUnits="userSpaceOnUse"><stop stop-color="#52b9a7" stop-opacity="0.22"/><stop offset="1" stop-color="#52b9a7" stop-opacity="0"/></radialGradient></defs>
+<rect x="620" y="26" width="340" height="420" fill="url(#stage)"/>
 <text class="n" x="32" y="46">Measured: on your computer or on GitHub</text>
 <rect class="box " x="32" y="78" width="196" height="84" rx="10"/><text class="h" x="48" y="106">Pull request</text><text class="s" x="48" y="127">GitHub Action,</text><text class="s" x="48" y="146">comments the result</text>
-<rect class="box " x="32" y="226" width="196" height="84" rx="10"/><text class="h" x="48" y="254">App</text><text class="s" x="48" y="275">React 19, TypeScript,</text><text class="s" x="48" y="294">live view</text>
-<rect x="300" y="72" width="356" height="330" rx="14" fill="none" stroke="#52b9a7" stroke-width="2"/>
+<rect class="box " x="32" y="226" width="196" height="84" rx="10"/><text class="h" x="48" y="254">The app</text><text class="s" x="48" y="275">React 19, TypeScript,</text><text class="s" x="48" y="294">live view</text>
+<rect x="300" y="72" width="356" height="330" rx="14" fill="#52b9a7" fill-opacity=".05" stroke="#52b9a7" stroke-width="2"/>
 <text class="h" x="320" y="102">Rehearsal engine</text>
 <text class="s" x="636" y="102" text-anchor="end">Java 21, Spring Boot 4</text>
-<rect class="box " x="316" y="226" width="112" height="84" rx="10"/><text class="h" x="330" y="254">API</text><text class="s" x="330" y="275">runs one</text><text class="s" x="330" y="294">at a time</text>
+<rect class="box " x="316" y="226" width="112" height="84" rx="10"/><text class="h" x="330" y="254">Server</text><text class="s" x="330" y="275">runs one</text><text class="s" x="330" y="294">at a time</text>
 <rect x="458" y="116" width="186" height="274" rx="12" fill="none" stroke="#28433f" stroke-width="1.5"/>
 <rect class="box " x="468" y="126" width="166" height="76" rx="10"/><text class="h" x="484" y="160">Traffic</text><text class="s" x="484" y="180">20 connections</text>
 <rect class="box " x="468" y="215" width="166" height="76" rx="10"/><text class="h" x="484" y="248">Your change</text><text class="s" x="484" y="270">as you wrote it</text>
@@ -24,11 +26,13 @@ text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Aria
 <path class="arrow " d="M228 140H454" marker-end="url(#a)"/>
 <path class="arrow " d="M228 256H312" marker-end="url(#a)"/>
 <path class="arrow flow" d="M316 282H232" marker-end="url(#f)"/>
-<text class="s" x="272" y="246" text-anchor="middle">plan</text>
-<text class="s" x="272" y="302" text-anchor="middle">live</text>
+<circle class="dot" r="4" fill="#52b9a7"><animateMotion dur="1.8s" begin="-0.00s" repeatCount="indefinite" path="M312 282H240"/></circle><circle class="dot" r="4" fill="#52b9a7"><animateMotion dur="1.8s" begin="-0.90s" repeatCount="indefinite" path="M312 282H240"/></circle>
+<text class="s" x="270" y="246" text-anchor="middle">plan</text>
+<text class="s" x="270" y="302" text-anchor="middle">live</text>
 <path class="arrow " d="M428 268H454" marker-end="url(#a)"/>
-<path class="box" d="M732 112c0-16 44-28 98-28s98 12 98 28v258c0 16-44 28-98 28s-98-12-98-28z"/><path fill="none" stroke="#28433f" stroke-width="1.5" d="M732 112c0 16 44 28 98 28s98-12 98-28"/>
-<text class="h" x="830" y="178" text-anchor="middle">Throwaway</text><text class="h" x="830" y="200" text-anchor="middle">PostgreSQL 18</text>
+<path d="M732 112c0-16 44-28 98-28s98 12 98 28v258c0 16-44 28-98 28s-98-12-98-28z" fill="#0b2724" stroke="#52b9a7" stroke-width="2"/><path fill="none" stroke="#52b9a7" stroke-width="2" d="M732 112c0 16 44 28 98 28s98-12 98-28"/>
+<text class="h" x="830" y="178" text-anchor="middle">Throwaway</text>
+<text class="h" x="830" y="200" text-anchor="middle">PostgreSQL 18</text>
 <text class="s" x="830" y="232" text-anchor="middle">1,000,000 rows</text>
 <text class="s" x="830" y="252" text-anchor="middle">2 processors, 1.5 GB</text>
 <text class="s" x="830" y="272" text-anchor="middle">5 minutes at most</text>
@@ -41,7 +45,7 @@ text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Aria
 <rect class="box " x="300" y="456" width="196" height="84" rx="10"/><text class="h" x="316" y="484">PostgreSQL</text><text class="s" x="316" y="505">saves every plan</text><text class="s" x="316" y="524">and report</text>
 <rect class="box opt" x="520" y="456" width="196" height="84" rx="10"/><text class="h" x="536" y="484">AI model, optional</text><text class="s" x="536" y="505">Ollama on your computer</text><text class="s" x="536" y="524">or another service</text>
 <path class="arrow " d="M372 314V452" marker-end="url(#a)" marker-start="url(#a)"/>
-<path class="arrow  opt" d="M618 402V452" marker-end="url(#a)" marker-start="url(#a)"/>
+<path class="arrow  opt" d="M618 406V452" marker-end="url(#a)" marker-start="url(#a)"/>
 <text class="s" x="728" y="492" text-anchor="start">Its version goes through</text>
 <text class="s" x="728" y="512" text-anchor="start">the same rehearsal</text>
 <path d="M32 572H928" stroke="#28433f" stroke-width="1.5"/>

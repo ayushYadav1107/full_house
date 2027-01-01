@@ -6,7 +6,7 @@ I rehearsed 15 upgrades of two open-source projects on a million rows, while 200
 The changes and the tables are theirs, taken from their repositories. The rows and the requests are made up. They follow what the
 version before each upgrade sends to its database.
 
-**[See them as charts](https://ayushyadav1107.github.io/migration_rehearsal/#upgrades)**
+**[See them as charts](https://ayushyadav1107.github.io/full-house/#upgrades)**
 
 ## Umami
 
@@ -96,91 +96,7 @@ bash findings/run.sh umami
 bash findings/run.sh mattermost
 ```
 
-## Can it be predicted in a browser?
+## More measurements
 
-A rehearsal needs Docker and a few minutes. PostgreSQL also runs inside a browser, but only for one connection, so nobody can
-wait for anybody. It can still run a change and tell which tables it locked, and for how long.
-[The forecast](../frontend/src/forecast.ts) calculates from that who would have waited.
-
-I wrote its rules with the six examples of this project, and then let it predict the 15 upgrades. The first time, it was right about
-14. It said that Mattermost 12.0.0 would fail, because the code that watches the locks got in the way of the change. With that
-mistake fixed, it gives the same answer as the measurement for **15 of 15**. Always answering "safe" would get 6.
-
-| Upgrade | Measured, second round | Forecast | Same answer? |
-| --- | --- | --- | --- |
-| Umami 2.3.0 | blocks and breaks, 373 stuck, 1.9 s | blocks and breaks, 153 stuck, 1.6 s | ✅ |
-| Umami 2.5.0 | blocks, 2,678 stuck, 13 s | blocks, 1,348 stuck, 7.6 s | ✅ |
-| Umami 2.11.0 | blocks and breaks, 8,576 stuck, 41 s | blocks and breaks, 6,430 stuck, 33 s | ✅ |
-| Umami 2.11.2 | breaks, 0 stuck, 376 ms | breaks, 0 stuck, 421 ms | ✅ |
-| Umami 2.14.0 | blocks, 103 stuck, 1.2 s | blocks, 206 stuck, 1.7 s | ✅ |
-| Umami 2.18.0 | blocks and breaks, 22,948 stuck, 113 s | blocks and breaks, 8,078 stuck, 41 s | ✅ |
-| Umami 3.1.0 | blocks and breaks, 20 stuck, 598 ms | blocks and breaks, 13 stuck, 694 ms | ✅ |
-| Umami 3.3.0 | safe, 0 stuck, 147 ms | safe, 0 stuck, 87 ms | ✅ |
-| Mattermost 6.0.0 | blocks and breaks, 3,913 stuck, 19 s | blocks and breaks, 16,193 stuck, 81 s | ✅ |
-| Mattermost 6.7.0 | blocks, 80 stuck, 956 ms | blocks, 1 stuck, 501 ms | ✅ close |
-| Mattermost 7.5.0 | safe, 0 stuck, 51 ms | safe, 0 stuck, 50 ms | ✅ |
-| Mattermost 7.9.0 | safe, 0 stuck, 283 ms | safe, 0 stuck, 280 ms | ✅ close |
-| Mattermost 9.0.0 | safe, 0 stuck, 76 ms | safe, 0 stuck, 1 ms | ✅ |
-| Mattermost 11.8.0 | safe, 0 stuck, 80 ms | safe, 0 stuck, 2 ms | ✅ |
-| Mattermost 12.0.0 | safe, 0 stuck, 49 ms | safe, 0 stuck, 1 ms | ✅ |
-
-The time is the longest wait. "Close" means that a server twice as fast or as slow would get another answer. The website does not
-give a verdict on those.
-
-What it gets wrong:
-
-- **How long it takes.** It predicted 81 seconds for Mattermost 6.0.0, which took 13 and 19. For Umami 2.18.0 it predicted 41 seconds,
-  which took 70 and 113. It is good at telling which tables get locked, not at telling for how long.
-- **Waiting for the disk.** It says nobody has to wait with [my version of 2.11.0](umami/v2.11.0-safer.md). In reality 2,221 requests did.
-- **Mattermost 6.7.0 was luck.** It predicted a wait of 501 ms, and anything below 500 would have been the wrong answer.
-
-### Everyday changes
-
-The upgrades did not show one blind spot: a change that updates many rows keeps them locked until it is done, and whoever wants to
-change one of them has to wait. The forecast now counts those rows as well. To check it, I rehearsed 12 changes to the table with a
-million orders from the first example, and compared:
-
-| Change | Measured | Forecast | Same answer? |
-| --- | --- | --- | --- |
-| `update orders set tax_rate = 19` | blocks, 234 stuck, 2.3 s | blocks, 344 stuck, 3.2 s | ✅ |
-| `update orders set tax_rate = 19 where customer_id < 100` | safe, 0 stuck, 19 ms | safe, 0 stuck, 249 ms | ✅ close |
-| The first one, in 100 steps that each commit | safe, 0 stuck, 168 ms | safe, 0 stuck, 1 ms | ✅ |
-| `delete from orders where id % 2 = 0` | safe, 0 stuck, 51 ms | safe, 0 stuck, 181 ms | ✅ |
-| `alter table orders rename column status to state` | breaks, 0 stuck, 6 ms | breaks, 0 stuck, 1 ms | ✅ |
-| `alter table orders add column note text not null default 'none'` | safe, 0 stuck, 5 ms | safe, 0 stuck, 1 ms | ✅ |
-| `alter table orders add column code uuid not null default gen_random_uuid()` | blocks, 179 stuck, 1.4 s | blocks, 815 stuck, 4.5 s | ✅ |
-| `alter table orders add column note text; update orders set note = status` | blocks, 443 stuck, 2.7 s | blocks, 586 stuck, 3.4 s | ✅ |
-| `alter table orders add constraint positive check (tax_rate >= 0)` | safe, 0 stuck, 48 ms | safe, 0 stuck, 69 ms | ✅ |
-| A new table with customers, and a foreign key to it | safe, 0 stuck, 48 ms | safe, 0 stuck, 78 ms | ✅ |
-| `create unique index on orders (customer_id, id)` | safe, 0 stuck, 286 ms | blocks, 6 stuck, 559 ms | ❌ close |
-| `truncate orders`, while a query is open for 3 seconds | blocks, 511 stuck, 3.0 s | blocks, 527 stuck, 3.1 s | ✅ |
-
-11 of 12 are the same, and it was not sure about the other one.
-
-Both were done on the same laptop, so on another device the times can be further off. After the plans are written down with
-`PLANS=1 bash findings/run.sh umami` and `PLANS=1 bash findings/run.sh mattermost`, run `npm run forecast` in `frontend`. That
-takes about a quarter of an hour.
-
-### Safer versions without AI
-
-The page can also rewrite a change that would go badly. [The rules](../frontend/src/rewrite.ts) do what this page recommends, without
-AI. A forecast of my own rules proves little, so I rehearsed eight changes to the same table with the real tool, as written and
-as rewritten, twice each:
-
-| Change | As written | Rewritten | It took | Rewritten |
-| --- | --- | --- | --- | --- |
-| `alter table orders add column note text`, while a report is running | 718 and 727 stuck, up to 4.0 s | 0 stuck, up to 103 ms and 106 ms | 4.0 s | 4.0 s |
-| `alter table orders add constraint positive check (tax_rate >= 0)`, while a report is running | 731 and 737 stuck, up to 4.1 s | 0 stuck, up to 103 ms and 108 ms | 4.1 s | 4.1 s |
-| `truncate orders`, while a report is running | 716 and 715 stuck, up to 4.0 s | 0 stuck, up to 102 ms and 128 ms | 4.0 s | 4.0 s |
-| `alter table orders alter column tax_rate type numeric(6,4)` | 47 and 130 stuck, up to 724 ms and 1.1 s | 0 stuck, up to 44 ms and 120 ms | 736 ms and 1.1 s | 5.9 s and 6.4 s |
-| `update orders set tax_rate = 19` | 292 and 317 stuck, up to 2.7 s and 2.9 s | 0 stuck, up to 43 ms and 42 ms | 2.8 s and 3.0 s | 4.4 s and 4.5 s |
-| `alter table orders add column code uuid not null default gen_random_uuid()` | 217 and 226 stuck, up to 1.5 s and 1.6 s | 0 stuck, up to 85 ms and 88 ms | 1.6 s | 5.3 s and 5.7 s |
-| `alter table orders add column note text; update orders set note = status` | 558 and 550 stuck, up to 3.2 s | 0 stuck, up to 141 ms and 166 ms | 3.2 s | 4.8 s and 5.1 s |
-| `alter table orders add constraint one_each unique (customer_id, id)` | 0 stuck, up to 347 ms and 410 ms | 0 stuck, up to 55 ms and 85 ms | 347 ms and 414 ms | 448 ms and 509 ms |
-
-Nobody was stuck in any of the 16 rehearsals of a rewritten change. They left the same tables and rows behind, except for the random
-values of the sixth one, which are different every time. The price is time: changing or filling rows in small steps took 1.5 to 8 times as long.
-
-What the rules cannot do: the steps need a primary key that is one whole number, and a column with an index, a default or a rule does not
-get a new type. For those the page says that it has no rule. A column with a new type ends up last in the table. And
-because the steps commit one by one, a change that stops halfway stays half done.
+- [Can it be predicted in a browser?](forecast.md) The forecast of the website, compared with these 15 upgrades and 12 everyday changes.
+- [Do the fixed rules help?](safer-versions.md) Eight changes as written and as the website rewrites them, measured twice.

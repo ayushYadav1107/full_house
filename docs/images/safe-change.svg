@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+<title id="t">Changing the type of a column without closing the table</title>
+<desc id="d">Four steps. First an empty column with the new type is added. A trigger copies every new write into it. The old rows are filled in, 5,000 at a time. Then the two columns are swapped. Only the first and the last step close the table, for a few milliseconds.</desc>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;fill:#e7f1ee}
+.h{font-size:17px;font-weight:600} .s{font-size:14px;fill:#a4bab5} .n{font-size:20px;font-weight:700}
+.box{fill:#0b2724;stroke:#28433f;stroke-width:1.5} .arrow{fill:none;stroke:#64817c;stroke-width:2}
+.flow{stroke:#52b9a7} .stuck{stroke:#fb5c3d} .opt{stroke-dasharray:5 5}
+@media (prefers-reduced-motion:reduce){.dot{display:none}}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64817c"/></marker><marker id="f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#52b9a7"/></marker><marker id="r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fb5c3d"/></marker><pattern id="wait" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#0b2724"/><rect width="4" height="9" fill="#fb5c3d"/></pattern></defs>
+<rect width="960" height="420" rx="18" fill="#051a18"/>
+<text class="h" x="32" y="52"><tspan fill="#52b9a7">1</tspan>  Add an empty column</text><rect class="box" x="32" y="72" width="206" height="270" rx="10"/>
+<text class="s" x="46" y="98" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">tax_rate</text><text class="s" x="132" y="98" style="font-family:Consolas,Menlo,monospace;font-size:12.5px;fill:#e7f1ee">tax_rate_new</text>
+<rect x="44" y="110" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="112" y="129" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="130" y="110" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="44" y="147" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="112" y="166" text-anchor="end" style="font-family:Consolas,Menlo,monospace">5.50</text>
+<rect x="130" y="147" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="44" y="184" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="112" y="203" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="130" y="184" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="44" y="221" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="112" y="240" text-anchor="end" style="font-family:Consolas,Menlo,monospace">0.00</text>
+<rect x="130" y="221" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="44" y="258" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="112" y="277" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="130" y="258" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="44" y="295" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="112" y="314" text-anchor="end" style="font-family:Consolas,Menlo,monospace">5.50</text>
+<rect x="130" y="295" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<circle cx="39" cy="368" r="6" fill="#f1bf5b"/><text class="s" x="52" y="373" style="fill:#e7f1ee;font-weight:600">Closed for a moment</text><text class="s" x="32" y="396">ready for the new type</text>
+<path class="arrow " d="M242 207H257" marker-end="url(#a)"/>
+<text class="h" x="262" y="52"><tspan fill="#52b9a7">2</tspan>  Copy what is new</text><rect class="box" x="262" y="72" width="206" height="270" rx="10"/>
+<text class="s" x="276" y="98" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">tax_rate</text><text class="s" x="362" y="98" style="font-family:Consolas,Menlo,monospace;font-size:12.5px;fill:#e7f1ee">tax_rate_new</text>
+<rect x="274" y="110" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="342" y="129" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="360" y="110" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="274" y="147" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="342" y="166" text-anchor="end" style="font-family:Consolas,Menlo,monospace">5.50</text>
+<rect x="360" y="147" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="274" y="184" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="342" y="203" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="360" y="184" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="274" y="221" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="342" y="240" text-anchor="end" style="font-family:Consolas,Menlo,monospace">0.00</text>
+<rect x="360" y="221" width="96" height="28" rx="4" fill="#52b9a7"/><text x="448" y="240" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">0.0000</text>
+<rect x="271" y="218" width="188" height="34" rx="6" fill="none" stroke="#f1bf5b" stroke-width="2"/>
+<rect x="274" y="258" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="342" y="277" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="360" y="258" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="274" y="295" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="342" y="314" text-anchor="end" style="font-family:Consolas,Menlo,monospace">5.50</text>
+<rect x="360" y="295" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<circle cx="269" cy="368" r="6" fill="#52b9a7"/><text class="s" x="282" y="373" style="fill:#e7f1ee;font-weight:600">Open</text><text class="s" x="262" y="396">a write goes into both</text>
+<path class="arrow " d="M472 207H487" marker-end="url(#a)"/>
+<text class="h" x="492" y="52"><tspan fill="#52b9a7">3</tspan>  Fill in the old rows</text><rect class="box" x="492" y="72" width="206" height="270" rx="10"/>
+<text class="s" x="506" y="98" style="font-family:Consolas,Menlo,monospace;font-size:12.5px">tax_rate</text><text class="s" x="592" y="98" style="font-family:Consolas,Menlo,monospace;font-size:12.5px;fill:#e7f1ee">tax_rate_new</text>
+<rect x="504" y="110" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="572" y="129" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="590" y="110" width="96" height="28" rx="4" fill="#52b9a7"/><text x="678" y="129" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">18.0000</text>
+<rect x="504" y="147" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="572" y="166" text-anchor="end" style="font-family:Consolas,Menlo,monospace">5.50</text>
+<rect x="590" y="147" width="96" height="28" rx="4" fill="#52b9a7"/><text x="678" y="166" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">5.5000</text>
+<rect x="504" y="184" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="572" y="203" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="590" y="184" width="96" height="28" rx="4" fill="#52b9a7"/><text x="678" y="203" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">18.0000</text>
+<rect x="504" y="221" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="572" y="240" text-anchor="end" style="font-family:Consolas,Menlo,monospace">0.00</text>
+<rect x="590" y="221" width="96" height="28" rx="4" fill="#52b9a7"/><text x="678" y="240" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">0.0000</text>
+<rect x="504" y="258" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="572" y="277" text-anchor="end" style="font-family:Consolas,Menlo,monospace">18.00</text>
+<rect x="590" y="258" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<rect x="504" y="295" width="76" height="28" rx="4" fill="#28433f" fill-opacity=".55"/><text class="s" x="572" y="314" text-anchor="end" style="font-family:Consolas,Menlo,monospace">5.50</text>
+<rect x="590" y="295" width="96" height="28" rx="4" fill="none" stroke="#64817c" stroke-dasharray="4 4"/>
+<circle cx="499" cy="368" r="6" fill="#52b9a7"/><text class="s" x="512" y="373" style="fill:#e7f1ee;font-weight:600">Open</text><text class="s" x="492" y="396">5,000 rows at a time</text>
+<path class="arrow " d="M702 207H717" marker-end="url(#a)"/>
+<text class="h" x="722" y="52"><tspan fill="#52b9a7">4</tspan>  Swap the two</text><rect class="box" x="722" y="72" width="206" height="270" rx="10"/>
+<text class="s" x="822" y="98" style="font-family:Consolas,Menlo,monospace;font-size:12.5px;fill:#e7f1ee">tax_rate</text>
+<rect x="734" y="110" width="76" height="28" rx="4" fill="none" stroke="#28433f" stroke-dasharray="3 4"/>
+<rect x="820" y="110" width="96" height="28" rx="4" fill="#52b9a7"/><text x="908" y="129" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">18.0000</text>
+<rect x="734" y="147" width="76" height="28" rx="4" fill="none" stroke="#28433f" stroke-dasharray="3 4"/>
+<rect x="820" y="147" width="96" height="28" rx="4" fill="#52b9a7"/><text x="908" y="166" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">5.5000</text>
+<rect x="734" y="184" width="76" height="28" rx="4" fill="none" stroke="#28433f" stroke-dasharray="3 4"/>
+<rect x="820" y="184" width="96" height="28" rx="4" fill="#52b9a7"/><text x="908" y="203" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">18.0000</text>
+<rect x="734" y="221" width="76" height="28" rx="4" fill="none" stroke="#28433f" stroke-dasharray="3 4"/>
+<rect x="820" y="221" width="96" height="28" rx="4" fill="#52b9a7"/><text x="908" y="240" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">0.0000</text>
+<rect x="734" y="258" width="76" height="28" rx="4" fill="none" stroke="#28433f" stroke-dasharray="3 4"/>
+<rect x="820" y="258" width="96" height="28" rx="4" fill="#52b9a7"/><text x="908" y="277" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">18.0000</text>
+<rect x="734" y="295" width="76" height="28" rx="4" fill="none" stroke="#28433f" stroke-dasharray="3 4"/>
+<rect x="820" y="295" width="96" height="28" rx="4" fill="#52b9a7"/><text x="908" y="314" text-anchor="end" style="font-family:Consolas,Menlo,monospace;font-size:14px;font-weight:700;fill:#051a18">5.5000</text>
+<circle cx="729" cy="368" r="6" fill="#f1bf5b"/><text class="s" x="742" y="373" style="fill:#e7f1ee;font-weight:600">Closed for a moment</text><text class="s" x="722" y="396">nobody sees it half done</text>
+</svg>

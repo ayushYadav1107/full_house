@@ -16,7 +16,7 @@ test('the page about real upgrades shows what was published', () => {
 })
 
 test('the published forecasts are the calculated ones', () => {
-  // Fails after "npm run forecast": put the table and the numbers from the message below into findings/README.md.
+  // Fails after "npm run forecast": put the table and the numbers from the message below into findings/forecast.md.
   const words = (stuck: number, errors: number) => [stuck ? 'blocks' : '', errors ? 'breaks' : ''].filter(Boolean).join(' and ') || 'safe'
   const rows = shown.projects.flatMap(({ name, upgrades }) => upgrades.map(({ version, file, result, stuck, longest }) => {
     const forecast = forecasts[file as keyof typeof forecasts]
@@ -29,6 +29,6 @@ test('the published forecasts are the calculated ones', () => {
   }))
   const table = rows.map((row) => row.line).join('\n')
   const score = `**${rows.filter((row) => row.right).length} of ${rows.length}**`
-  const text = readFileSync(new URL('../../findings/README.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  const text = readFileSync(new URL('../../findings/forecast.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
   assert.ok(text.includes(table) && text.includes(score), `${score}\n${table}`)
 })
