@@ -1,5 +1,5 @@
 # The database that stores rehearsals and their results. The databases being tested are started separately, one per run.
-name: migration-rehearsal
+name: migration-rehearsal # the old name: with another one, rehearsals that are already saved would be out of sight
 services:
   db:
     image: postgres:18-alpine

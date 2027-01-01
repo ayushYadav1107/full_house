@@ -1,4 +1,4 @@
-name: Migration Rehearsal
+name: Full House
 description: Runs the database migrations of a pull request under live traffic and comments with who would get stuck.
 
 inputs:

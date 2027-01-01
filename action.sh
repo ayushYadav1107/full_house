@@ -19,7 +19,7 @@ git archive 'HEAD^1' | tar -x -C "$work/before"
 (cd "$GITHUB_ACTION_PATH/backend" && sh ./gradlew -q bootJar)
 
 code=0
-java -jar "$GITHUB_ACTION_PATH"/backend/build/libs/migration-rehearsal-*.jar check \
+java -jar "$GITHUB_ACTION_PATH"/backend/build/libs/full-house-*.jar check \
   --before="$work/before" --after=. --migrations="$MIGRATIONS" --files="$FILES" --rows="$ROWS" \
   --requests-per-second="$REQUESTS_PER_SECOND" --slow-seconds="$SLOW_SECONDS" --comment="$work/comment.md" || code=$?
 

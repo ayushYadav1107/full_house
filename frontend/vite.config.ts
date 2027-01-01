@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  base: './', // the website lives in a folder: /migration_rehearsal/
+  base: './', // the website lives in a folder: /full-house/
   plugins: [react(), tailwindcss()],
   // The first browsers with light-dark(). For older ones it is rewritten, which turns the dark parts of a light page light.
   build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'] },

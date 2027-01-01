@@ -11,8 +11,8 @@ import dev.rehearsal.Report.Verdict;
 /** A rehearsal as a GitHub comment. */
 final class Comment {
 
-	private static final String HOME = "https://github.com/ayushYadav1107/migration_rehearsal";
-	/** Invisible. action.sh looks for it, so that a new push updates the comment instead of adding another. */
+	private static final String HOME = "https://github.com/ayushYadav1107/full-house";
+	/** Invisible. action.sh looks for it, so that a new push updates the comment instead of adding another. It has the old name, like the comments that exist. */
 	private static final String MARKER = "<!-- migration-rehearsal -->\n";
 	private static final int CHART_POINTS = 60;
 
@@ -50,7 +50,7 @@ final class Comment {
 		return text + advice(report) + """
 
 				<sub>Measured on a throwaway PostgreSQL, not on your server: use it to find locks, not to predict exact times. \
-				Made by [Migration Rehearsal](%s).</sub>
+				Made by [Full House](%s).</sub>
 				""".formatted(HOME);
 	}
 
@@ -107,7 +107,7 @@ final class Comment {
 		}
 		else if (report.waitedForLockMs() > longestLock(report)) {
 			advice.add("Do not let the change wait in line. Give up after a moment and try again: "
-					+ "[copy the loop that does this](" + HOME + "#when-a-change-has-to-wait).");
+					+ "[copy the loop that does this](" + HOME + "/blob/main/docs/locks.md#when-a-change-has-to-wait).");
 		}
 		else if (report.locks().getFirst().onlyRows()) {
 			advice.add("Whoever wants to change a row that the change has already touched has to wait until it is done. "
